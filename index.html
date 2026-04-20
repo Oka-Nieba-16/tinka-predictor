@@ -1,0 +1,857 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tinka Predictor — Analizador Estadístico</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:        #ffffff;
+      --bg2:       #f5f5f3;
+      --bg3:       #efefec;
+      --text:      #1a1a18;
+      --text2:     #6b6b67;
+      --text3:     #9b9b96;
+      --border:    rgba(0,0,0,0.12);
+      --border2:   rgba(0,0,0,0.22);
+      --radius-md: 8px;
+      --radius-lg: 12px;
+      --blue-bg:   #E6F1FB; --blue-c: #0C447C; --blue-brd: #378ADD;
+      --green-bg:  #EAF3DE; --green-c: #27500A; --green-brd: #639922;
+      --amber-bg:  #FAEEDA; --amber-c: #633806; --amber-brd: #BA7517;
+      --red-bg:    #FAECE7; --red-c:   #712B13; --red-brd:   #D85A30;
+      --purple-bg: #EEEDFE; --purple-c:#3C3489; --purple-brd:#534AB7;
+      --teal-bg:   #E1F5EE; --teal-c:  #085041; --teal-brd:  #1D9E75;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #1c1c1a; --bg2: #252523; --bg3: #2e2e2b;
+        --text: #f0ede8; --text2: #a0a09a; --text3: #6a6a65;
+        --border: rgba(255,255,255,0.10); --border2: rgba(255,255,255,0.20);
+        --blue-bg:#042C53;  --blue-c:#B5D4F4;
+        --green-bg:#173404; --green-c:#C0DD97;
+        --amber-bg:#412402; --amber-c:#FAC775;
+        --red-bg:#4A1B0C;   --red-c:#F5C4B3;
+        --purple-bg:#26215C;--purple-c:#CECBF6;
+        --teal-bg:#04342C;  --teal-c:#9FE1CB;
+      }
+    }
+
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: var(--bg3); color: var(--text); min-height: 100vh; }
+
+    .app-wrap { max-width: 860px; margin: 0 auto; padding: 1.5rem 1rem 3rem; }
+
+    .app-header { display: flex; align-items: center; gap: 14px; margin-bottom: 1.5rem; }
+    .app-icon { width: 46px; height: 46px; border-radius: 50%; background: var(--purple-bg); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .app-title { font-size: 20px; font-weight: 600; color: var(--text); }
+    .app-sub { font-size: 12px; color: var(--text2); margin-top: 2px; }
+
+    .card { background: var(--bg); border: 0.5px solid var(--border); border-radius: var(--radius-lg); padding: 1rem 1.25rem; margin-bottom: 1rem; }
+    .card-title { font-size: 13px; font-weight: 600; color: var(--text2); margin-bottom: 12px; text-transform: uppercase; letter-spacing: 0.04em; }
+
+    .tabs { display: flex; gap: 2px; border-bottom: 0.5px solid var(--border); margin-bottom: 1.25rem; }
+    .tab { padding: 8px 16px; font-size: 13px; cursor: pointer; border: none; background: transparent; color: var(--text2); border-bottom: 2px solid transparent; margin-bottom: -1px; font-family: inherit; transition: color 0.15s; }
+    .tab:hover { color: var(--text); }
+    .tab.active { color: var(--text); border-bottom-color: #185FA5; font-weight: 600; }
+    .panel { display: none; } .panel.active { display: block; }
+
+    .metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px,1fr)); gap: 10px; margin-bottom: 1rem; }
+    .metric { background: var(--bg2); border-radius: var(--radius-md); padding: 12px; text-align: center; }
+    .metric-val { font-size: 22px; font-weight: 600; color: var(--text); }
+    .metric-lbl { font-size: 11px; color: var(--text2); margin-top: 3px; }
+
+    .ball { width: 52px; height: 52px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 16px; font-weight: 600; flex-shrink: 0; }
+    .ball-sm { width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 600; flex-shrink: 0; }
+    .ball-xs { width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 600; flex-shrink: 0; }
+
+    .badge { display: inline-flex; align-items: center; padding: 3px 9px; border-radius: 12px; font-size: 11px; font-weight: 600; white-space: nowrap; }
+
+    .btn { padding: 10px 20px; border-radius: var(--radius-md); border: 0.5px solid var(--border2); background: transparent; color: var(--text); font-size: 13px; font-weight: 500; cursor: pointer; font-family: inherit; transition: all 0.15s; }
+    .btn:hover { background: var(--bg2); }
+    .btn:active { transform: scale(0.97); }
+    .btn-primary { background: #185FA5; color: #fff; border: none; }
+    .btn-primary:hover { background: #0C447C; }
+
+    .row { display: flex; align-items: flex-start; gap: 10px; padding: 9px 0; border-bottom: 0.5px solid var(--border); font-size: 12px; color: var(--text2); }
+    .row:last-child { border-bottom: none; }
+
+    .bar { height: 7px; border-radius: 4px; background: var(--bg2); }
+    .bar-fill { height: 7px; border-radius: 4px; }
+
+    .modecard { border: 1.5px solid var(--border); border-radius: var(--radius-md); padding: 11px; cursor: pointer; transition: all 0.15s; text-align: center; }
+    .modecard:hover { border-color: var(--border2); }
+    .modecard.sel { border-width: 2px; }
+
+    .chaos-section { border-top: 0.5px solid var(--border); padding-top: 1rem; margin-top: 1rem; }
+
+    .rule-ok { background: var(--green-bg); color: var(--green-c); border-radius: var(--radius-md); padding: 7px 11px; font-size: 12px; display: flex; align-items: flex-start; gap: 7px; margin-bottom: 6px; }
+
+    .series-out { margin-top: 0; }
+    .generated-card { border: 1.5px solid var(--border); }
+    .generated-card.nivel-0 { border-color: #185FA5; }
+    .generated-card.nivel-1 { border-color: #534AB7; }
+    .generated-card.nivel-2 { border-color: #D85A30; }
+
+    .freq-bar-wrap { margin-bottom: 8px; }
+    .freq-lbl { display: flex; justify-content: space-between; font-size: 11px; color: var(--text2); margin-bottom: 3px; }
+
+    input[type=range] { width: 100%; accent-color: #185FA5; }
+    input[type=number] { width: 52px; height: 36px; border-radius: var(--radius-md); border: 0.5px solid var(--border2); background: var(--bg); color: var(--text); text-align: center; font-size: 14px; font-family: inherit; padding: 0 6px; }
+    input[type=text] { height: 36px; border-radius: var(--radius-md); border: 0.5px solid var(--border2); background: var(--bg); color: var(--text); padding: 0 10px; font-size: 13px; font-family: inherit; flex: 1; }
+
+    .tag { display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px; border-radius: 20px; font-size: 11px; font-weight: 600; }
+
+    footer { text-align: center; font-size: 11px; color: var(--text3); margin-top: 2rem; }
+    footer a { color: var(--text2); text-decoration: none; }
+    footer a:hover { text-decoration: underline; }
+
+    @media (max-width: 560px) {
+      .tab { padding: 7px 10px; font-size: 12px; }
+      .ball { width: 44px; height: 44px; font-size: 14px; }
+    }
+  </style>
+</head>
+<body>
+<div class="app-wrap">
+
+  <header class="app-header">
+    <div class="app-icon">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+        <circle cx="12" cy="12" r="10" stroke="#534AB7" stroke-width="1.8"/>
+        <path d="M8 14 Q10 8 12 12 Q14 16 16 10" stroke="#D85A30" stroke-width="1.8" stroke-linecap="round" fill="none"/>
+        <circle cx="8" cy="14" r="1.5" fill="#534AB7"/>
+        <circle cx="16" cy="10" r="1.5" fill="#D85A30"/>
+      </svg>
+    </div>
+    <div>
+      <div class="app-title">Tinka Predictor</div>
+      <div class="app-sub">Analizador estadístico · 1-53 bolillas · Factor Caos v4</div>
+    </div>
+  </header>
+
+  <div class="tabs">
+    <button class="tab active" onclick="showTab('generar')">Generar</button>
+    <button class="tab" onclick="showTab('estadisticas')">Estadísticas</button>
+    <button class="tab" onclick="showTab('evaluar')">Evaluar</button>
+    <button class="tab" onclick="showTab('historial')">Mis series</button>
+  </div>
+
+  <!-- ═══════════════════ TAB: GENERAR ═══════════════════ -->
+  <div class="panel active" id="tab-generar">
+
+    <div class="metrics" id="metrics-gen">
+      <div class="metric"><div class="metric-val" id="m-sorteos">102</div><div class="metric-lbl">Sorteos analizados</div></div>
+      <div class="metric"><div class="metric-val" id="m-hot">14</div><div class="metric-lbl">Número más frecuente</div></div>
+      <div class="metric"><div class="metric-val" id="m-presion">45</div><div class="metric-lbl">Mayor presión acumulada</div></div>
+      <div class="metric"><div class="metric-val" id="m-acc">—</div><div class="metric-lbl">Precisión promedio</div></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Factor Caos — nivel de perturbación</div>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px">
+        <div class="modecard sel" id="nivel-0" onclick="setNivel(0)" style="border-color:#185FA5;background:var(--blue-bg)">
+          <div style="display:flex;justify-content:center;gap:2px;margin-bottom:7px">
+            <div class="ball-xs" style="background:var(--blue-bg);color:var(--blue-c)">S</div>
+            <div class="ball-xs" style="background:var(--blue-bg);color:var(--blue-c)">S</div>
+            <div class="ball-xs" style="background:var(--blue-bg);color:var(--blue-c)">S</div>
+            <div class="ball-xs" style="background:var(--blue-bg);color:var(--blue-c)">S</div>
+            <div class="ball-xs" style="background:var(--blue-bg);color:var(--blue-c)">S</div>
+            <div class="ball-xs" style="background:var(--blue-bg);color:var(--blue-c)">S</div>
+          </div>
+          <div style="font-size:12px;font-weight:600;color:var(--blue-c)">Sin caos</div>
+          <div style="font-size:10px;color:var(--blue-c);opacity:0.8;margin-top:2px">6 stat · sin desplaz.</div>
+        </div>
+        <div class="modecard" id="nivel-1" onclick="setNivel(1)">
+          <div style="display:flex;justify-content:center;gap:2px;margin-bottom:7px">
+            <div class="ball-xs" style="background:var(--blue-bg);color:var(--blue-c)">S</div>
+            <div class="ball-xs" style="background:var(--blue-bg);color:var(--blue-c)">S</div>
+            <div class="ball-xs" style="background:var(--blue-bg);color:var(--blue-c)">S</div>
+            <div class="ball-xs" style="background:var(--blue-bg);color:var(--blue-c)">S</div>
+            <div class="ball-xs" style="background:var(--blue-bg);color:var(--blue-c)">S</div>
+            <div class="ball-xs" style="background:var(--purple-bg);color:var(--purple-c)">±</div>
+          </div>
+          <div style="font-size:12px;font-weight:600;color:var(--text)">Caos leve</div>
+          <div style="font-size:10px;color:var(--text2);margin-top:2px">1 bolilla · ±1 ó 2</div>
+        </div>
+        <div class="modecard" id="nivel-2" onclick="setNivel(2)">
+          <div style="display:flex;justify-content:center;gap:2px;margin-bottom:7px">
+            <div class="ball-xs" style="background:var(--blue-bg);color:var(--blue-c)">S</div>
+            <div class="ball-xs" style="background:var(--blue-bg);color:var(--blue-c)">S</div>
+            <div class="ball-xs" style="background:var(--blue-bg);color:var(--blue-c)">S</div>
+            <div class="ball-xs" style="background:var(--blue-bg);color:var(--blue-c)">S</div>
+            <div class="ball-xs" style="background:var(--red-bg);color:var(--red-c)">±</div>
+            <div class="ball-xs" style="background:var(--red-bg);color:var(--red-c)">±</div>
+          </div>
+          <div style="font-size:12px;font-weight:600;color:var(--text)">Caos fuerte</div>
+          <div style="font-size:10px;color:var(--text2);margin-top:2px">2 bolillas · ±1 ó 2 c/u</div>
+        </div>
+      </div>
+
+      <div style="background:var(--bg2);border-radius:var(--radius-md);padding:10px;margin-bottom:14px">
+        <div style="font-size:11px;font-weight:600;color:var(--text2);margin-bottom:3px" id="desc-label">Modo: Sin caos</div>
+        <div style="font-size:11px;color:var(--text2);line-height:1.6" id="desc-txt">Los 6 números estadísticos se mantienen exactamente como el modelo los determinó. Regla anti-3-consecutivos activa.</div>
+      </div>
+
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn btn-primary" id="btn-gen" onclick="generarSerie()" style="flex:1;min-width:140px">Generar serie</button>
+        <button class="btn" onclick="generarTres()">3 variantes</button>
+        <button class="btn" onclick="limpiarSeries()" style="color:var(--text2)">Limpiar</button>
+      </div>
+    </div>
+
+    <div style="background:var(--bg2);border-radius:var(--radius-md);padding:8px 12px;margin-bottom:1rem;display:flex;gap:12px;flex-wrap:wrap">
+      <div class="rule-ok" style="margin:0;flex:1;min-width:200px">
+        <svg width="13" height="13" viewBox="0 0 13 13"><circle cx="6.5" cy="6.5" r="5.5" stroke="#1D9E75" stroke-width="1.2"/><path d="M3.5 6.5l2 2 4-4" stroke="#1D9E75" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        Factor Caos desplaza máx. <strong>±2 casillas</strong>
+      </div>
+      <div class="rule-ok" style="margin:0;flex:1;min-width:200px">
+        <svg width="13" height="13" viewBox="0 0 13 13"><circle cx="6.5" cy="6.5" r="5.5" stroke="#1D9E75" stroke-width="1.2"/><path d="M3.5 6.5l2 2 4-4" stroke="#1D9E75" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        Nunca 3 números <strong>consecutivos</strong>
+      </div>
+    </div>
+
+    <div class="series-out" id="series-out"></div>
+
+    <div class="card" style="margin-top:0.5rem">
+      <div class="card-title">Leyenda</div>
+      <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center">
+        <div style="display:flex;align-items:center;gap:6px"><div class="ball-xs" style="background:var(--red-bg);color:var(--red-c)">N</div><span style="font-size:11px;color:var(--text2)">Presión crítica (ratio &gt;2.5)</span></div>
+        <div style="display:flex;align-items:center;gap:6px"><div class="ball-xs" style="background:var(--amber-bg);color:var(--amber-c)">N</div><span style="font-size:11px;color:var(--text2)">Muy atrasado (ratio 1.5-2.5)</span></div>
+        <div style="display:flex;align-items:center;gap:6px"><div class="ball-xs" style="background:var(--blue-bg);color:var(--blue-c)">N</div><span style="font-size:11px;color:var(--text2)">Alta frecuencia histórica</span></div>
+        <div style="display:flex;align-items:center;gap:6px"><div class="ball-xs" style="background:var(--green-bg);color:var(--green-c)">N</div><span style="font-size:11px;color:var(--text2)">Estadístico equilibrado</span></div>
+        <div style="display:flex;align-items:center;gap:6px"><div class="ball-xs" style="background:var(--teal-bg);color:var(--teal-c)">+2</div><span style="font-size:11px;color:var(--text2)">Caos hacia arriba</span></div>
+        <div style="display:flex;align-items:center;gap:6px"><div class="ball-xs" style="background:var(--red-bg);color:var(--red-c)">-1</div><span style="font-size:11px;color:var(--text2)">Caos hacia abajo</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════ TAB: ESTADÍSTICAS ═══════════════════ -->
+  <div class="panel" id="tab-estadisticas">
+    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:1rem" id="stat-seg">
+      <button class="badge sel" id="seg-freq" onclick="setStatView('freq')" style="background:var(--blue-bg);color:var(--blue-c);cursor:pointer;padding:6px 13px;font-size:12px">Frecuencia</button>
+      <button class="badge" id="seg-presion" onclick="setStatView('presion')" style="background:var(--bg2);color:var(--text2);cursor:pointer;padding:6px 13px;font-size:12px">Presión</button>
+      <button class="badge" id="seg-rango" onclick="setStatView('rango')" style="background:var(--bg2);color:var(--text2);cursor:pointer;padding:6px 13px;font-size:12px">Rangos</button>
+      <button class="badge" id="seg-tendencia" onclick="setStatView('tendencia')" style="background:var(--bg2);color:var(--text2);cursor:pointer;padding:6px 13px;font-size:12px">Tendencia reciente</button>
+    </div>
+    <div id="stat-content"></div>
+  </div>
+
+  <!-- ═══════════════════ TAB: EVALUAR ═══════════════════ -->
+  <div class="panel" id="tab-evaluar">
+    <div class="card">
+      <div class="card-title">Ingresar resultado real del sorteo</div>
+      <div style="font-size:12px;color:var(--text2);margin-bottom:12px">Ingresa los 6 números ganadores para evaluar tus series guardadas</div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px">
+        <input type="number" id="r1" min="1" max="53" placeholder="01">
+        <input type="number" id="r2" min="1" max="53" placeholder="02">
+        <input type="number" id="r3" min="1" max="53" placeholder="03">
+        <input type="number" id="r4" min="1" max="53" placeholder="04">
+        <input type="number" id="r5" min="1" max="53" placeholder="05">
+        <input type="number" id="r6" min="1" max="53" placeholder="06">
+      </div>
+      <div style="display:flex;gap:8px;margin-bottom:4px">
+        <input type="text" id="eval-fecha" placeholder="Fecha del sorteo (ej: 2026-04-19)">
+        <button class="btn btn-primary" onclick="evaluarSeries()">Evaluar</button>
+      </div>
+    </div>
+    <div id="eval-resultado"></div>
+    <div class="card" style="margin-top:0.5rem">
+      <div class="card-title">Historial de evaluaciones</div>
+      <div id="eval-historial"><div style="font-size:13px;color:var(--text2)">Sin evaluaciones aún.</div></div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════ TAB: HISTORIAL ═══════════════════ -->
+  <div class="panel" id="tab-historial">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem">
+      <div style="font-size:14px;font-weight:600;color:var(--text)">Series guardadas</div>
+      <button class="btn" onclick="borrarTodo()" style="font-size:12px;color:var(--text2)">Borrar todo</button>
+    </div>
+    <div id="historial-list"><div style="font-size:13px;color:var(--text2)">No hay series guardadas.</div></div>
+  </div>
+
+</div>
+
+<footer>
+  <p>Tinka Predictor · Análisis estadístico · No garantiza resultados</p>
+  <p style="margin-top:4px"><a href="https://github.com/" target="_blank">Ver en GitHub</a></p>
+</footer>
+
+<script>
+// ═══════════════════════════════════════════════════════
+// DATOS HISTÓRICOS — 102 sorteos reales
+// ═══════════════════════════════════════════════════════
+const HIST = [
+  ["2026-04-19",[31,36,50,37,32,28]],
+  ["2026-04-15",[6,24,31,32,46,51]],
+  ["2026-04-08",[12,14,34,38,42,49]],
+  ["2026-04-05",[10,12,14,35,42,50]],
+  ["2026-04-01",[1,14,23,25,37,42]],
+  ["2026-03-29",[7,8,18,26,39,53]],
+  ["2026-03-25",[8,11,12,14,23,25]],
+  ["2026-03-22",[7,9,14,17,44,46]],
+  ["2026-03-18",[15,16,27,35,37,48]],
+  ["2026-03-15",[3,4,7,8,19,29]],
+  ["2026-03-11",[6,13,18,32,37,52]],
+  ["2026-03-08",[6,14,21,24,48,49]],
+  ["2026-03-04",[16,21,22,24,28,36]],
+  ["2026-03-01",[5,9,14,22,31,32]],
+  ["2026-02-25",[11,17,18,22,35,44]],
+  ["2026-02-22",[23,24,26,43,46,49]],
+  ["2026-02-18",[2,7,22,32,33,42]],
+  ["2026-02-15",[5,9,22,24,40,41]],
+  ["2026-02-11",[5,11,15,23,34,44]],
+  ["2026-02-08",[5,15,23,24,28,41]],
+  ["2026-02-04",[7,18,25,27,38,43]],
+  ["2026-02-01",[2,36,41,43,45,48]],
+  ["2026-01-28",[3,19,29,33,34,38]],
+  ["2026-01-25",[4,8,19,28,35,43]],
+  ["2026-01-21",[1,15,21,27,31,45]],
+  ["2026-01-18",[1,9,11,28,31,37]],
+  ["2026-01-14",[7,12,18,20,33,42]],
+  ["2026-01-11",[5,17,28,35,38,40]],
+  ["2026-01-07",[2,5,9,26,34,47]],
+  ["2026-01-04",[21,23,26,39,48,49]],
+  ["2025-12-31",[28,35,37,38,44,47]],
+  ["2025-12-28",[6,11,13,16,22,31]],
+  ["2025-12-24",[8,13,16,24,31,33]],
+  ["2025-12-21",[10,14,23,25,27,36]],
+  ["2025-12-17",[10,12,13,14,25,39]],
+  ["2025-12-14",[14,19,27,35,37,50]],
+  ["2025-12-10",[7,21,36,38,47,48]],
+  ["2025-12-07",[11,28,32,43,45,46]],
+  ["2025-12-03",[12,25,28,29,33,43]],
+  ["2025-11-30",[1,32,34,37,38,50]],
+  ["2025-11-26",[7,11,14,23,37,39]],
+  ["2025-11-23",[3,7,10,12,45,49]],
+  ["2025-11-19",[2,21,28,33,40,44]],
+  ["2025-11-16",[4,10,15,41,44,46]],
+  ["2025-11-12",[2,4,6,17,22,31]],
+  ["2025-11-09",[17,18,21,29,32,43]],
+  ["2025-11-05",[14,28,29,34,38,44]],
+  ["2025-11-02",[3,14,20,25,32,35]],
+  ["2025-10-29",[8,13,14,27,33,44]],
+  ["2025-10-26",[2,12,15,17,32,46]],
+  ["2025-10-22",[4,6,7,11,18,45]],
+  ["2025-10-19",[3,5,15,23,32,47]],
+  ["2025-10-15",[12,18,31,42,43,45]],
+  ["2025-10-12",[10,21,24,38,42,47]],
+  ["2025-10-08",[8,23,25,29,39,40]],
+  ["2025-10-05",[2,6,14,23,31,45]],
+  ["2025-10-01",[10,13,14,36,37,41]],
+  ["2025-09-28",[9,17,24,31,35,44]],
+  ["2025-09-24",[21,24,31,39,43,46]],
+  ["2025-09-21",[2,20,28,32,44,46]],
+  ["2025-09-17",[14,19,24,34,39,44]],
+  ["2025-09-14",[2,6,12,33,35,38]],
+  ["2025-09-10",[1,6,16,33,38,45]],
+  ["2025-09-07",[7,15,17,23,29,33]],
+  ["2025-09-03",[14,15,18,21,23,48]],
+  ["2025-08-31",[4,12,30,32,35,38]],
+  ["2025-08-27",[13,19,30,36,40,46]],
+  ["2025-08-24",[8,12,16,17,22,37]],
+  ["2025-08-20",[6,9,28,29,37,49]],
+  ["2025-08-17",[7,11,26,27,34,39]],
+  ["2025-08-13",[7,20,32,33,36,43]],
+  ["2025-08-10",[19,24,25,29,46,47]],
+  ["2025-08-06",[6,21,23,33,36,38]],
+  ["2025-08-03",[2,14,23,41,45,46]],
+  ["2025-07-30",[1,3,9,25,28,43]],
+  ["2025-07-27",[4,9,21,24,34,36]],
+  ["2025-07-23",[1,2,13,22,24,43]],
+  ["2025-07-20",[5,6,19,28,42,45]],
+  ["2025-07-16",[1,7,11,22,36,37]],
+  ["2025-07-13",[9,24,32,38,43,49]],
+  ["2025-07-09",[9,16,28,31,35,42]],
+  ["2025-07-06",[3,11,14,15,20,29]],
+  ["2025-07-02",[7,10,14,28,29,32]],
+  ["2025-06-29",[22,23,24,32,37,47]],
+  ["2025-06-25",[8,14,27,30,38,48]],
+  ["2025-06-22",[2,7,25,33,45,46]],
+  ["2025-06-18",[9,24,26,28,45,50]],
+  ["2025-06-15",[24,29,34,41,42,44]],
+  ["2025-06-11",[15,19,20,22,38,39]],
+  ["2025-06-08",[5,8,12,18,25,34]],
+  ["2025-06-04",[1,5,21,30,36,50]],
+  ["2025-06-01",[2,14,16,19,22,43]],
+  ["2025-05-28",[2,4,9,15,16,50]],
+  ["2025-05-25",[1,4,8,9,21,31]],
+  ["2025-05-21",[7,11,24,34,36,45]],
+  ["2025-05-18",[9,11,13,15,33,42]],
+  ["2025-05-14",[4,7,9,12,13,38]],
+  ["2025-05-11",[3,21,43,45,46,49]],
+  ["2025-05-07",[2,33,35,38,48,50]],
+  ["2025-05-04",[9,10,15,19,35,37]],
+  ["2025-04-30",[2,6,11,16,33,36]],
+  ["2025-04-23",[9,16,20,22,33,35]]
+];
+
+// ═══════════════════════════════════════════════════════
+// CÁLCULO DE ESTADÍSTICAS
+// ═══════════════════════════════════════════════════════
+const FREQ = {}, AUS = {}, CICLO = {};
+
+(function calcStats(){
+  for(let n=1;n<=53;n++) FREQ[n]=0;
+  HIST.forEach(([,nums])=>nums.forEach(n=>FREQ[n]=(FREQ[n]||0)+1));
+
+  for(let n=1;n<=53;n++){
+    let found=false;
+    for(let i=0;i<HIST.length;i++){
+      if(HIST[i][1].includes(n)){AUS[n]=i;found=true;break;}
+    }
+    if(!found) AUS[n]=999;
+  }
+
+  for(let n=1;n<=53;n++){
+    const ap=HIST.map(([,nums],i)=>nums.includes(n)?i:null).filter(x=>x!==null);
+    if(ap.length>=2){
+      const gs=ap.slice(1).map((v,i)=>v-ap[i]);
+      CICLO[n]=+(gs.reduce((a,b)=>a+b,0)/gs.length).toFixed(1);
+    } else {
+      CICLO[n]=ap.length===1?50:102;
+    }
+  }
+})();
+
+function statScore(n){
+  const f=FREQ[n]||0;
+  const ratio=(AUS[n]||0)/Math.max(CICLO[n]||1,1);
+  return f*0.4+ratio*9+(f/24)*5;
+}
+
+const ranked=[...Array(53)].map((_,i)=>i+1).sort((a,b)=>statScore(b)-statScore(a));
+
+// ═══════════════════════════════════════════════════════
+// REGLAS DE GENERACIÓN
+// ═══════════════════════════════════════════════════════
+function tieneTrioConsec(arr){
+  const s=[...arr].sort((a,b)=>a-b);
+  for(let i=0;i<s.length-2;i++) if(s[i+1]===s[i]+1&&s[i+2]===s[i]+2) return true;
+  return false;
+}
+
+function maxConsec(arr){
+  const s=[...arr].sort((a,b)=>a-b);
+  let max=1,cur=1;
+  for(let i=1;i<s.length;i++){cur=s[i]===s[i-1]+1?cur+1:1;if(cur>max)max=cur;}
+  return max;
+}
+
+function corregirTrio(arr){
+  let s=[...arr];
+  for(let i=0;i<s.length-2;i++){
+    const sorted=[...s].sort((a,b)=>a-b);
+    if(sorted[i+1]===sorted[i]+1&&sorted[i+2]===sorted[i]+2){
+      const prob=sorted[i+1];
+      for(const c of ranked){
+        if(!s.includes(c)){
+          const prueba=s.map(x=>x===prob?c:x);
+          if(!tieneTrioConsec(prueba)) return prueba;
+        }
+      }
+    }
+  }
+  return arr;
+}
+
+function desplazarSafe(orig, delta, dir, ocupados, serie){
+  const d=Math.min(Math.abs(delta),2)*dir;
+  let cand=orig+d;
+  if(cand<1||cand>53) cand=orig-d;
+  if(cand<1||cand>53||ocupados.has(cand)) return orig;
+  const prueba=[...serie.filter(x=>x!==orig),cand];
+  if(tieneTrioConsec(prueba)){
+    const alt=orig-d;
+    if(alt>=1&&alt<=53&&!ocupados.has(alt)){
+      const p2=[...serie.filter(x=>x!==orig),alt];
+      if(!tieneTrioConsec(p2)) return alt;
+    }
+    return orig;
+  }
+  return cand;
+}
+
+// ═══════════════════════════════════════════════════════
+// ESTADO APP
+// ═══════════════════════════════════════════════════════
+let nivelActual=0;
+let savedSeries=JSON.parse(localStorage.getItem('tinka_series')||'[]');
+let evalHistorial=JSON.parse(localStorage.getItem('tinka_eval')||'[]');
+let serieCount=0;
+
+const NIVEL_CFG={
+  0:{label:'Sin caos',desc:'Los 6 números estadísticos se mantienen exactamente. Regla anti-3-consecutivos activa.',nCaos:0,btnBg:'#185FA5'},
+  1:{label:'Caos leve — 1 bolilla ±1 ó 2',desc:'La bolilla de menor score es desplazada 1 ó 2 casillas. Si genera trío consecutivo o duplicado, se corrige automáticamente.',nCaos:1,btnBg:'#534AB7'},
+  2:{label:'Caos fuerte — 2 bolillas ±1 ó 2',desc:'Las 2 bolillas de menor score son desplazadas hasta ±2 casillas. El núcleo de 4 números queda intacto.',nCaos:2,btnBg:'#D85A30'},
+};
+
+// ═══════════════════════════════════════════════════════
+// GENERADOR
+// ═══════════════════════════════════════════════════════
+function generarConCaos(){
+  const cfg=NIVEL_CFG[nivelActual];
+  let base=[...ranked.slice(0,6)];
+  const ocupados=new Set(base);
+  let att=0;
+  while(tieneTrioConsec(base)&&att++<20) base=corregirTrio(base);
+
+  const porScore=[...base].map(n=>({n,s:statScore(n)})).sort((a,b)=>a.s-b.s);
+  const candidatosCaos=porScore.slice(0,cfg.nCaos).map(x=>x.n);
+  const desps=[];
+  let serie=[...base];
+
+  candidatosCaos.forEach(orig=>{
+    const delta=1+Math.floor(Math.random()*2);
+    const dir=Math.random()<0.5?1:-1;
+    const nuevo=desplazarSafe(orig,delta,dir,ocupados,serie);
+    if(nuevo!==orig){ocupados.delete(orig);ocupados.add(nuevo);serie=serie.map(x=>x===orig?nuevo:x);}
+    desps.push({orig,nuevo,delta:nuevo-orig,esCaos:nuevo!==orig});
+  });
+  base.filter(n=>!candidatosCaos.includes(n)).forEach(n=>desps.push({orig:n,nuevo:n,delta:0,esCaos:false}));
+
+  let final=[...serie];
+  let corregido=false;
+  att=0;
+  while(tieneTrioConsec(final)&&att++<20){final=corregirTrio(final);corregido=true;}
+
+  return{nums:final.sort((a,b)=>a-b),desps,corregido,maxC:maxConsec(final)};
+}
+
+// ═══════════════════════════════════════════════════════
+// ESTILOS DE BOLILLAS
+// ═══════════════════════════════════════════════════════
+function ballStyle(n,esCaos,delta){
+  if(esCaos){
+    return delta>0
+      ?{bg:'var(--teal-bg)',c:'var(--teal-c)',brd:'1.5px solid var(--teal-brd)'}
+      :{bg:'var(--red-bg)',c:'var(--red-c)',brd:'1.5px solid var(--red-brd)'};
+  }
+  const r=(AUS[n]||0)/Math.max(CICLO[n]||1,1);
+  if(r>=2.5) return{bg:'var(--red-bg)',c:'var(--red-c)',brd:'1.5px solid var(--red-brd)'};
+  if(r>=1.5) return{bg:'var(--amber-bg)',c:'var(--amber-c)',brd:'1.5px solid var(--amber-brd)'};
+  if((FREQ[n]||0)>=16) return{bg:'var(--blue-bg)',c:'var(--blue-c)',brd:'1.5px solid var(--blue-brd)'};
+  return{bg:'var(--green-bg)',c:'var(--green-c)',brd:'1.5px solid var(--green-brd)'};
+}
+
+function etiLabel(n,esCaos,delta){
+  if(esCaos) return delta>0?'caos +'+delta:'caos '+delta;
+  const r=(AUS[n]||0)/Math.max(CICLO[n]||1,1);
+  if(r>=2.5) return 'presión crítica';
+  if(r>=1.5) return 'muy atrasado';
+  if((FREQ[n]||0)>=16) return 'alta frecuencia';
+  return 'estadístico';
+}
+
+// ═══════════════════════════════════════════════════════
+// RENDER SERIE
+// ═══════════════════════════════════════════════════════
+function renderSerie(res){
+  serieCount++;
+  const {nums,desps,corregido,maxC}=res;
+  const dm={};
+  desps.forEach(d=>{dm[d.nuevo]=d;});
+  const cfg=NIVEL_CFG[nivelActual];
+  const avgF=(nums.reduce((a,n)=>a+(FREQ[n]||0),0)/6).toFixed(1);
+  const avgR=(nums.reduce((a,n)=>a+(AUS[n]||0)/Math.max(CICLO[n]||1,1),0)/6).toFixed(2);
+
+  const id='serie-'+serieCount;
+  const div=document.createElement('div');
+  div.className='card generated-card nivel-'+nivelActual;
+  div.id=id;
+  div.style.marginBottom='1rem';
+
+  const labelColors=[
+    {bg:'var(--blue-bg)',c:'var(--blue-c)'},
+    {bg:'var(--purple-bg)',c:'var(--purple-c)'},
+    {bg:'var(--red-bg)',c:'var(--red-c)'}
+  ][nivelActual];
+
+  div.innerHTML=`
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:12px">
+      <div>
+        <span style="font-size:13px;font-weight:600;color:var(--text)">Serie #${serieCount}</span>
+        <div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:4px">
+          <span class="badge" style="background:${labelColors.bg};color:${labelColors.c}">${cfg.label}</span>
+          <span class="badge" style="background:${maxC<=2?'var(--green-bg)':'var(--red-bg)'};color:${maxC<=2?'var(--green-c)':'var(--red-c)'}">
+            ${maxC<=2?'Sin tríos ✓':'Trío corregido'}
+          </span>
+        </div>
+      </div>
+      <div style="display:flex;gap:6px">
+        <button onclick="guardarSerie([${nums}])" class="btn" style="font-size:11px;padding:5px 10px">Guardar</button>
+        <button onclick="document.getElementById('${id}').remove()" style="background:transparent;border:none;cursor:pointer;font-size:20px;color:var(--text2);line-height:1">×</button>
+      </div>
+    </div>
+
+    <div style="display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin-bottom:8px">
+      ${nums.map(n=>{
+        const d=dm[n]||{esCaos:false,delta:0};
+        const bs=ballStyle(n,d.esCaos,d.delta);
+        return`<div style="text-align:center">
+          <div class="ball" style="background:${bs.bg};color:${bs.c};border:${bs.brd}">${n}</div>
+          <div style="font-size:9px;margin-top:3px;font-weight:600;color:${d.esCaos&&d.delta>0?'var(--teal-c)':d.esCaos?'var(--red-c)':'var(--text3)'}">${d.esCaos?(d.delta>0?'+'+d.delta:d.delta):'stat'}</div>
+        </div>`;
+      }).join('')}
+    </div>
+
+    ${cfg.nCaos>0?`<div style="display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin-bottom:12px">
+      ${desps.filter(d=>d.esCaos).map(d=>`<div style="display:flex;align-items:center;gap:5px;background:var(--bg2);padding:5px 10px;border-radius:var(--radius-md);font-size:12px">
+        <div class="ball-xs" style="background:var(--blue-bg);color:var(--blue-c)">${d.orig}</div>
+        <span style="color:${d.delta>0?'var(--teal-c)':'var(--red-c)'}">→</span>
+        <div class="ball-xs" style="background:${d.delta>0?'var(--teal-bg)':'var(--red-bg)'};color:${d.delta>0?'var(--teal-c)':'var(--red-c)'}">${d.nuevo}</div>
+        <span style="font-weight:600;color:${d.delta>0?'var(--teal-c)':'var(--red-c)'}">${d.delta>0?'+'+d.delta:d.delta}</span>
+      </div>`).join('')}
+    </div>`:''}
+
+    <div style="border-top:0.5px solid var(--border);padding-top:10px;margin-bottom:10px">
+      ${nums.map(n=>{
+        const d=dm[n]||{esCaos:false,delta:0,orig:n,nuevo:n};
+        const bs=ballStyle(n,d.esCaos,d.delta);
+        const r=((AUS[n]||0)/Math.max(CICLO[n]||1,1)).toFixed(1);
+        const pF=Math.round(((FREQ[n]||0)/24)*100);
+        const pA=Math.min(100,Math.round((parseFloat(r)/4)*100));
+        const etiq=etiLabel(n,d.esCaos,d.delta);
+        return`<div style="display:flex;align-items:center;gap:8px;margin-bottom:8px">
+          <div class="ball-xs" style="background:${bs.bg};color:${bs.c}">${n}</div>
+          <div style="flex:1;min-width:0">
+            <div style="display:flex;align-items:center;gap:5px;margin-bottom:3px;flex-wrap:wrap">
+              <span style="font-size:12px;font-weight:600;color:var(--text)">N°${n}</span>
+              ${d.esCaos&&d.orig!==d.nuevo?`<span style="font-size:10px;color:var(--text2)">← era N°${d.orig}</span>`:''}
+              <span class="badge" style="background:${bs.bg};color:${bs.c};padding:1px 7px;font-size:10px">${etiq}</span>
+            </div>
+            <div style="display:flex;gap:6px">
+              <div style="flex:1"><div class="bar"><div class="bar-fill" style="width:${pF}%;background:#3266ad"></div></div></div>
+              <div style="flex:1"><div class="bar"><div class="bar-fill" style="width:${pA}%;background:${parseFloat(r)>=2?'#D85A30':parseFloat(r)>=1.5?'#BA7517':'#1D9E75'}"></div></div></div>
+            </div>
+            <div style="display:flex;justify-content:space-between;font-size:9px;color:var(--text3);margin-top:2px"><span>frec. ${FREQ[n]||0}/102</span><span>ausente ${AUS[n]||0} sort. · ratio ${r}x</span></div>
+          </div>
+        </div>`;
+      }).join('')}
+    </div>
+
+    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;text-align:center">
+      <div style="background:var(--bg2);border-radius:var(--radius-md);padding:8px">
+        <div style="font-size:14px;font-weight:600;color:var(--text)">${avgF}</div>
+        <div style="font-size:9px;color:var(--text2)">frec. media</div>
+      </div>
+      <div style="background:var(--bg2);border-radius:var(--radius-md);padding:8px">
+        <div style="font-size:14px;font-weight:600;color:var(--text)">${avgR}x</div>
+        <div style="font-size:9px;color:var(--text2)">presión media</div>
+      </div>
+      <div style="background:var(--bg2);border-radius:var(--radius-md);padding:8px">
+        <div style="font-size:14px;font-weight:600;color:var(--text)">${Math.min(...nums)}–${Math.max(...nums)}</div>
+        <div style="font-size:9px;color:var(--text2)">rango</div>
+      </div>
+      <div style="background:${maxC<=2?'var(--green-bg)':'var(--red-bg)'};border-radius:var(--radius-md);padding:8px">
+        <div style="font-size:14px;font-weight:600;color:${maxC<=2?'var(--green-c)':'var(--red-c)'}">✓</div>
+        <div style="font-size:9px;color:${maxC<=2?'var(--green-c)':'var(--red-c)'}">consec. ${maxC}</div>
+      </div>
+    </div>
+  `;
+  document.getElementById('series-out').insertBefore(div,document.getElementById('series-out').firstChild);
+}
+
+function generarSerie(){renderSerie(generarConCaos());}
+function generarTres(){for(let i=0;i<3;i++) renderSerie(generarConCaos());}
+function limpiarSeries(){document.getElementById('series-out').innerHTML='';serieCount=0;}
+
+// ═══════════════════════════════════════════════════════
+// NIVEL CAOS UI
+// ═══════════════════════════════════════════════════════
+function setNivel(n){
+  nivelActual=n;
+  [0,1,2].forEach(i=>{
+    const mc=document.getElementById('nivel-'+i);
+    if(i===n){
+      mc.classList.add('sel');
+      mc.style.borderColor=i===0?'#185FA5':i===1?'#534AB7':'#D85A30';
+      mc.style.background=i===0?'var(--blue-bg)':i===1?'var(--purple-bg)':'var(--red-bg)';
+    } else {
+      mc.classList.remove('sel');
+      mc.style.borderColor='var(--border)';
+      mc.style.background='var(--bg)';
+    }
+  });
+  const cfg=NIVEL_CFG[n];
+  document.getElementById('desc-label').textContent='Modo: '+cfg.label;
+  document.getElementById('desc-txt').textContent=cfg.desc;
+  document.getElementById('btn-gen').style.background=cfg.btnBg;
+}
+
+// ═══════════════════════════════════════════════════════
+// ESTADÍSTICAS
+// ═══════════════════════════════════════════════════════
+let statView='freq';
+function setStatView(v){
+  statView=v;
+  ['freq','presion','rango','tendencia'].forEach(s=>{
+    const b=document.getElementById('seg-'+s);
+    if(s===v){b.style.background='var(--blue-bg)';b.style.color='var(--blue-c)';}
+    else{b.style.background='var(--bg2)';b.style.color='var(--text2)';}
+  });
+  renderStats();
+}
+
+function renderStats(){
+  const c=document.getElementById('stat-content');
+  const maxFreq=Math.max(...Object.values(FREQ));
+
+  if(statView==='freq'){
+    const sorted=Object.entries(FREQ).map(([n,f])=>({n:+n,f})).sort((a,b)=>b.f-a.f);
+    c.innerHTML=`<div class="card"><div class="card-title">Frecuencia histórica (${HIST.length} sorteos)</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:0 24px">
+      ${sorted.map(({n,f})=>`<div class="freq-bar-wrap">
+        <div class="freq-lbl"><span>N°${n}</span><span>${f} veces</span></div>
+        <div class="bar"><div class="bar-fill" style="width:${Math.round((f/maxFreq)*100)}%;background:${f>=20?'#D85A30':f>=14?'#BA7517':'#3266ad'}"></div></div>
+      </div>`).join('')}
+      </div></div>`;
+  } else if(statView==='presion'){
+    const sorted=[...Array(53)].map((_,i)=>i+1)
+      .map(n=>({n,aus:AUS[n]||0,ciclo:CICLO[n]||1,ratio:+((AUS[n]||0)/Math.max(CICLO[n]||1,1)).toFixed(2)}))
+      .filter(x=>x.ciclo<60).sort((a,b)=>b.ratio-a.ratio);
+    c.innerHTML=`<div class="card"><div class="card-title">Presión de ausencia (ausencia ÷ ciclo promedio)</div>
+      ${sorted.map(({n,aus,ciclo,ratio})=>{
+        const pct=Math.min(100,Math.round((ratio/4)*100));
+        const col=ratio>=2.5?'#D85A30':ratio>=1.5?'#BA7517':'#1D9E75';
+        return`<div style="display:flex;align-items:center;gap:8px;margin-bottom:8px">
+          <div class="ball-xs" style="background:${ratio>=2.5?'var(--red-bg)':ratio>=1.5?'var(--amber-bg)':'var(--green-bg)'};color:${ratio>=2.5?'var(--red-c)':ratio>=1.5?'var(--amber-c)':'var(--green-c)'}">${n}</div>
+          <div style="flex:1">
+            <div style="display:flex;justify-content:space-between;font-size:10px;color:var(--text2);margin-bottom:2px">
+              <span>Ausente ${aus} sort. · ciclo ${ciclo}</span><span>ratio ${ratio}x</span>
+            </div>
+            <div class="bar"><div class="bar-fill" style="width:${pct}%;background:${col}"></div></div>
+          </div>
+        </div>`;
+      }).join('')}
+    </div>`;
+  } else if(statView==='rango'){
+    const rangos=[['1–13',1,13],['14–26',14,26],['27–39',27,39],['40–53',40,53]];
+    const tots=rangos.map(([l,a,b])=>({l,total:Object.entries(FREQ).filter(([n])=>+n>=a&&+n<=b).reduce((s,[,f])=>s+f,0)}));
+    const grand=tots.reduce((a,t)=>a+t.total,0);
+    c.innerHTML=`<div class="card"><div class="card-title">Distribución por rangos</div>
+      ${tots.map(({l,total})=>`<div class="freq-bar-wrap" style="margin-bottom:14px">
+        <div class="freq-lbl"><span>${l}</span><span>${total} apariciones (${Math.round((total/grand)*100)}%)</span></div>
+        <div class="bar" style="height:10px;border-radius:5px"><div class="bar-fill" style="height:10px;border-radius:5px;width:${Math.round((total/grand)*100)}%;background:#3266ad"></div></div>
+      </div>`).join('')}
+      <div style="font-size:11px;color:var(--text2);margin-top:8px">Una serie equilibrada debería tener al menos 1 número por rango.</div>
+    </div>`;
+  } else {
+    const recent=HIST.slice(0,15);
+    const rf={};
+    for(let n=1;n<=53;n++) rf[n]=0;
+    recent.forEach(([,nums])=>nums.forEach(n=>rf[n]++));
+    const sorted=Object.entries(rf).map(([n,f])=>({n:+n,f,aus:AUS[+n]||0})).sort((a,b)=>b.f-a.f).slice(0,20);
+    c.innerHTML=`<div class="card"><div class="card-title">Tendencia — últimos 15 sorteos</div>
+      ${sorted.map(({n,f,aus})=>`<div style="display:flex;align-items:center;gap:8px;margin-bottom:8px">
+        <div class="ball-xs" style="background:${f>=4?'var(--red-bg)':f>=2?'var(--amber-bg)':'var(--bg2)'};color:${f>=4?'var(--red-c)':f>=2?'var(--amber-c)':'var(--text2)'}">${n}</div>
+        <div style="flex:1">
+          <div style="display:flex;justify-content:space-between;font-size:10px;color:var(--text2);margin-bottom:2px">
+            <span>N°${n} · ${f} veces en últimos 15</span><span>ausente ${aus} sorteos</span>
+          </div>
+          <div class="bar"><div class="bar-fill" style="width:${Math.round((f/5)*100)}%;background:${f>=4?'#D85A30':f>=2?'#BA7517':'#1D9E75'}"></div></div>
+        </div>
+      </div>`).join('')}
+    </div>`;
+  }
+}
+
+// ═══════════════════════════════════════════════════════
+// GUARDAR / HISTORIAL
+// ═══════════════════════════════════════════════════════
+function guardarSerie(nums){
+  const serie={nums,fecha:new Date().toLocaleDateString('es-PE'),nivel:nivelActual,score:calcScore(nums),id:Date.now()};
+  savedSeries.push(serie);
+  localStorage.setItem('tinka_series',JSON.stringify(savedSeries));
+  alert('Serie guardada en "Mis series".');
+}
+
+function calcScore(nums){
+  let s=50;
+  const avgF=nums.reduce((a,n)=>a+(FREQ[n]||0),0)/6;
+  s+=(avgF/24)*20;
+  const rng=Math.max(...nums)-Math.min(...nums);
+  if(rng>=20&&rng<=45) s+=15;
+  const lo=nums.filter(n=>n<=18).length,mi=nums.filter(n=>n>18&&n<=36).length,hi=nums.filter(n=>n>36).length;
+  if(lo>=1&&mi>=1&&hi>=1) s+=15;
+  return Math.min(100,Math.round(s));
+}
+
+function renderHistorial(){
+  const c=document.getElementById('historial-list');
+  if(!savedSeries.length){c.innerHTML='<div style="font-size:13px;color:var(--text2)">No hay series guardadas.</div>';return;}
+  c.innerHTML=savedSeries.map((s,i)=>`
+    <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:0.5px solid var(--border)">
+      <div>
+        <div style="display:flex;gap:5px;margin-bottom:4px">${s.nums.map(n=>`<div class="ball-xs" style="background:var(--blue-bg);color:var(--blue-c)">${n}</div>`).join('')}</div>
+        <div style="font-size:11px;color:var(--text2)">${s.fecha} · Score ${s.score}/100 · ${['Sin caos','Caos leve','Caos fuerte'][s.nivel]}</div>
+      </div>
+      <button onclick="borrarSerie(${i})" style="background:transparent;border:none;cursor:pointer;color:var(--text2);font-size:18px">×</button>
+    </div>`).join('');
+}
+
+function borrarSerie(i){savedSeries.splice(i,1);localStorage.setItem('tinka_series',JSON.stringify(savedSeries));renderHistorial();}
+function borrarTodo(){if(confirm('¿Borrar todas las series?')){savedSeries=[];localStorage.setItem('tinka_series','[]');renderHistorial();}}
+
+// ═══════════════════════════════════════════════════════
+// EVALUACIÓN
+// ═══════════════════════════════════════════════════════
+function evaluarSeries(){
+  const real=['r1','r2','r3','r4','r5','r6'].map(id=>parseInt(document.getElementById(id).value)).filter(n=>n>=1&&n<=53);
+  if(real.length!==6){alert('Ingresa 6 números válidos entre 1 y 53.');return;}
+  const fecha=document.getElementById('eval-fecha').value||new Date().toLocaleDateString('es-PE');
+  if(!savedSeries.length){document.getElementById('eval-resultado').innerHTML='<div class="card" style="color:var(--text2);font-size:13px">No hay series guardadas para evaluar.</div>';return;}
+
+  const resultados=savedSeries.map(s=>({...s,hits:s.nums.filter(n=>real.includes(n))}));
+  const avg=(resultados.reduce((a,r)=>a+r.hits.length,0)/resultados.length).toFixed(1);
+  const hitSet=new Set(real);
+
+  document.getElementById('eval-resultado').innerHTML=`<div class="card" style="border:1.5px solid var(--blue-brd)">
+    <div class="card-title">Sorteo ${fecha} — Resultado: ${real.join(', ')}</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">${real.map(n=>`<div class="ball" style="background:var(--green-bg);color:var(--green-c);border:1.5px solid var(--green-brd)">${n}</div>`).join('')}</div>
+    <div style="font-size:13px;color:var(--text2);margin-bottom:12px">${resultados.length} series evaluadas · Promedio: <strong style="color:var(--text)">${avg} aciertos</strong></div>
+    ${resultados.map(r=>`<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:0.5px solid var(--border)">
+      <div style="display:flex;gap:4px">${r.nums.map(n=>`<div class="ball-xs" style="background:${hitSet.has(n)?'var(--green-bg)':'var(--bg2)'};color:${hitSet.has(n)?'var(--green-c)':'var(--text2)'}">${n}</div>`).join('')}</div>
+      <span class="badge" style="background:${r.hits.length>=4?'var(--green-bg)':r.hits.length>=2?'var(--amber-bg)':'var(--bg2)'};color:${r.hits.length>=4?'var(--green-c)':r.hits.length>=2?'var(--amber-c)':'var(--text2)'}">${r.hits.length} aciertos</span>
+    </div>`).join('')}
+  </div>`;
+
+  evalHistorial.push({fecha,real:[...real],avg,resultados:resultados.map(r=>({nums:r.nums,hits:r.hits.length}))});
+  localStorage.setItem('tinka_eval',JSON.stringify(evalHistorial));
+  renderEvalHistorial();
+}
+
+function renderEvalHistorial(){
+  const c=document.getElementById('eval-historial');
+  if(!evalHistorial.length){c.innerHTML='<div style="font-size:13px;color:var(--text2)">Sin evaluaciones aún.</div>';return;}
+  c.innerHTML=[...evalHistorial].reverse().map(e=>`
+    <div style="display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:0.5px solid var(--border)">
+      <div>
+        <div style="font-size:13px;font-weight:600;color:var(--text)">${e.fecha}</div>
+        <div style="font-size:11px;color:var(--text2)">${e.resultados.length} series · ${e.avg} aciertos promedio</div>
+      </div>
+      <div style="font-size:11px;color:var(--text2)">${e.real.join(' - ')}</div>
+    </div>`).join('');
+}
+
+// ═══════════════════════════════════════════════════════
+// TABS
+// ═══════════════════════════════════════════════════════
+const TAB_IDS=['generar','estadisticas','evaluar','historial'];
+function showTab(id){
+  document.querySelectorAll('.tab').forEach((t,i)=>t.classList.toggle('active',TAB_IDS[i]===id));
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  document.getElementById('tab-'+id).classList.add('active');
+  if(id==='estadisticas') renderStats();
+  if(id==='historial') renderHistorial();
+  if(id==='evaluar') renderEvalHistorial();
+}
+
+// Init
+setNivel(0);
+</script>
+</body>
+</html>
