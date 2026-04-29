@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tinka Predictor v6 — Diversidad + Factor Caos</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg:#fff; --bg2:#f5f5f3; --bg3:#efefec;
+      --text:#1a1a18; --text2:#6b6b67; --text3:#9b9b96;
+      --border:rgba(0,0,0,0.12); --border2:rgba(0,0,0,0.22);
+    }
+    @media(prefers-color-scheme:dark){
+      :root{--bg:#1c1c1a;--bg2:#252523;--bg3:#2e2e2b;--text:#f0ede8;--text2:#a0a09a;--text3:#6a6a65;--border:rgba(255,255,255,0.10);--border2:rgba(255,255,255,0.20);}
+    }
+    body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:var(--bg3);color:var(--text);min-height:100vh;}
+    .wrap{max-width:940px;margin:0 auto;padding:1.5rem 1rem 3rem;}
+    .hdr{display:flex;align-items:center;gap:14px;margin-bottom:1.5rem;}
+    .hdr-icon{width:46px;height:46px;border-radius:50%;background:#EEEDFE;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+    .card{background:var(--bg);border:0.5px solid var(--border);border-radius:12px;padding:1rem 1.25rem;margin-bottom:1rem;}
+    .card-t{font-size:13px;font-weight:600;color:var(--text2);margin-bottom:12px;text-transform:uppercase;letter-spacing:.04em;}
+    .btn{padding:10px 16px;border-radius:8px;border:.5px solid var(--border2);background:transparent;color:var(--text);font-size:13px;font-weight:500;cursor:pointer;font-family:inherit;transition:all .15s;}
+    .btn:hover{background:var(--bg2);}
+    .btn:active{transform:scale(.97);}
+    .bp{background:#185FA5;color:#fff;border:none}.bp:hover{background:#0C447C}
+    .bg{background:#1D9E75;color:#fff;border:none}.bg:hover{background:#085041}
+    .ball{width:54px;height:54px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:600;cursor:pointer;transition:all .18s;flex-shrink:0;position:relative;user-select:none}
+    .ball:hover{transform:scale(1.08)}
+    .ball-xs{width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:500;flex-shrink:0}
+    .badge{padding:3px 10px;border-radius:12px;font-size:11px;font-weight:500;white-space:nowrap;display:inline-block}
+    .row{display:flex;align-items:flex-start;gap:10px;padding:9px 0;border-bottom:.5px solid var(--border);font-size:12px;color:var(--text2)}
+    .row:last-child{border-bottom:none}
+    .metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:10px;margin-bottom:1rem}
+    .metric{background:var(--bg2);border-radius:8px;padding:12px;text-align:center}
+    .mv{font-size:20px;font-weight:600;color:var(--text)}
+    .ml{font-size:11px;color:var(--text2);margin-top:3px}
+    .caos-panel{border:1.5px solid var(--border2);border-radius:12px;padding:1rem;margin-top:1rem;display:none}
+    .caos-panel.open{display:block}
+    .dir-btn{width:40px;height:40px;border-radius:50%;border:1.5px solid var(--border2);background:transparent;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:16px;color:var(--text2);transition:all .15s;font-family:inherit;font-weight:600}
+    .dir-btn.up{background:#E1F5EE;color:#085041;border-color:#1D9E75}
+    .dir-btn.down{background:#FAECE7;color:#712B13;border-color:#D85A30}
+    .delta-btn{width:38px;height:38px;border-radius:8px;border:1.5px solid var(--border2);background:transparent;cursor:pointer;font-size:13px;font-weight:600;color:var(--text2);transition:all .15s;font-family:inherit}
+    .delta-btn.sel{background:#E6F1FB;color:#0C447C;border-color:#378ADD}
+    footer{text-align:center;font-size:11px;color:var(--text3);margin-top:2rem}
+  </style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="hdr">
+  <div class="hdr-icon">⚡</div>
+  <div>
+    <div style="font-size:20px;font-weight:600;color:var(--text)">Tinka Predictor v6</div>
+    <div style="font-size:12px;color:var(--text2);margin-top:2px">105 sorteos · Factor Caos ±1/±2 · sin repeticiones</div>
+  </div>
+</header>
+
+<div class="card">
+  <div class="card-t">Generador de series</div>
+  <div class="metrics">
+    <div class="metric"><div class="mv">105</div><div class="ml">Sorteos</div></div>
+    <div class="metric"><div class="mv" id="m-guardadas">0</div><div class="ml">Guardadas</div></div>
+    <div class="metric"><div class="mv" id="m-pres">—</div><div class="ml">Presión media</div></div>
+    <div class="metric"><div class="mv" id="m-caos">0/2</div><div class="ml">Caos aplicado</div></div>
+  </div>
+
+  <div style="margin-bottom:12px">
+    <div style="font-size:12px;color:var(--text2);margin-bottom:10px">Selecciona el tipo de serie:</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <button class="btn bp" onclick="generar('base')">📊 Estadística Base</button>
+      <button class="btn bp" onclick="generar('var1')">🎲 Variante 1</button>
+      <button class="btn bp" onclick="generar('var2')">🎲 Variante 2</button>
+      <button class="btn bp" onclick="generar('var3')">🎲 Variante 3</button>
+    </div>
+  </div>
+
+  <div style="padding:8px 10px;background:var(--bg2);border-radius:8px;font-size:11px;color:var(--text2);line-height:1.6">
+    <strong style="color:var(--text)">Tipos:</strong> Base = Top 6 por score. Var1/2/3 = estrategias sin repetir. Luego haz clic en números para aplicar <strong style="color:var(--text)">Factor Caos ±1 ó ±2</strong>.
+  </div>
+</div>
+
+<div id="serie-base-card" class="card" style="display:none;border:1.5px solid #185FA5">
+  <div class="card-t">Serie generada</div>
+  <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-bottom:12px" id="serie-base-balls"></div>
+  <div style="display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap;margin-bottom:12px">
+    <span class="badge" style="background:#EAF3DE;color:#27500A">✓ Sin tríos</span>
+    <span class="badge" style="background:#E6F1FB;color:#0C447C" id="badge-pres">—</span>
+  </div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap">
+    <button class="btn bg" onclick="guardarSerie()">Guardar sin caos</button>
+    <button class="btn" onclick="toggleCaos()">⚡ Activar Factor Caos</button>
+  </div>
+</div>
+
+<div class="caos-panel" id="caos-panel">
+  <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px;flex-wrap:wrap">
+    <div id="caos-ball" class="ball-xs" style="background:#FAECE7;color:#712B13">—</div>
+    <div>
+      <div style="font-size:13px;font-weight:500;color:var(--text)">Factor Caos — N° <span id="caos-n">—</span></div>
+      <div style="font-size:11px;color:var(--text2)">Haz clic en una bolilla de arriba para seleccionarla</div>
+    </div>
+  </div>
+
+  <div style="display:flex;gap:20px;flex-wrap:wrap;align-items:flex-start;margin-bottom:12px;padding-top:12px;border-top:.5px solid var(--border)">
+    <div>
+      <div style="font-size:11px;color:var(--text2);margin-bottom:8px">Dirección</div>
+      <div style="display:flex;gap:6px">
+        <button class="dir-btn" id="dir-none" onclick="setCaosDir('none')">–</button>
+        <button class="dir-btn up" id="dir-up" onclick="setCaosDir('up')">▲</button>
+        <button class="dir-btn" id="dir-down" onclick="setCaosDir('down')">▼</button>
+      </div>
+      <div style="font-size:10px;color:var(--text2);margin-top:4px;text-align:center" id="dir-lbl">Elige</div>
+    </div>
+
+    <div>
+      <div style="font-size:11px;color:var(--text2);margin-bottom:8px">Desplazar</div>
+      <div style="display:flex;gap:6px">
+        <button class="delta-btn" id="d1" onclick="setCaosDelta(1)">±1</button>
+        <button class="delta-btn sel" id="d2" onclick="setCaosDelta(2)">±2</button>
+      </div>
+    </div>
+
+    <div style="flex:1;min-width:140px">
+      <div style="font-size:11px;color:var(--text2);margin-bottom:8px">Resultado</div>
+      <div id="caos-preview" style="font-size:14px;color:var(--text2)">—</div>
+    </div>
+  </div>
+
+  <div style="display:flex;gap:8px;flex-wrap:wrap">
+    <button class="btn bp" onclick="aplicarCaos()">Aplicar caos</button>
+    <button class="btn" id="btn-quitar-caos" style="display:none;background:#FAECE7;color:#712B13;border-color:#D85A30" onclick="quitarCaos()">Deshacer</button>
+    <button class="btn" onclick="cerrarCaos()">Cerrar</button>
+  </div>
+</div>
+
+<div id="serie-final-card" class="card" style="display:none;border:2px solid #1D9E75">
+  <div class="card-t">Serie final con caos</div>
+  <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-bottom:12px" id="serie-final-balls"></div>
+  <div id="serie-final-info" style="margin-bottom:12px"></div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap">
+    <button class="btn bg" onclick="guardarSerie()">✓ Guardar esta serie</button>
+    <button class="btn" onclick="resetCaos()">Reiniciar caos</button>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-t">Mis series guardadas</div>
+  <div id="series-guardadas" style="display:flex;flex-direction:column;gap:8px">
+    <div style="font-size:13px;color:var(--text2);padding:1rem 0">Sin series guardadas aún</div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-t">Últimos 10 sorteos</div>
+  <div id="hist-view"></div>
+</div>
+
+</div>
+
+<footer>
+  <p>Tinka Predictor v6 · 105 sorteos · actualizado 26-abr-2026</p>
+  <p style="margin-top:4px">Sube este archivo a tu repositorio de GitHub</p>
+</footer>
+
+<script>
+const HIST = [
+  ["2026-04-26",[3,11,18,19,20,44]],
+  ["2026-04-22",[1,22,23,25,40,52]],
+  ["2026-04-19",[17,28,31,32,36,50]],
+  ["2026-04-15",[6,24,31,32,46,51]],
+  ["2026-04-08",[12,14,34,38,42,49]],
+  ["2026-04-05",[10,12,14,35,42,50]],
+  ["2026-04-01",[1,14,23,25,37,42]],
+  ["2026-03-29",[7,8,18,26,39,53]],
+  ["2026-03-25",[8,11,12,14,23,25]],
+  ["2026-03-22",[7,9,14,17,44,46]],
+  ["2026-03-18",[15,16,27,35,37,48]],
+  ["2026-03-15",[3,4,7,8,19,29]],
+  ["2026-03-11",[6,13,18,32,37,52]],
+  ["2026-03-08",[6,14,21,24,48,49]],
+  ["2026-03-04",[16,21,22,24,28,36]],
+  ["2026-03-01",[5,9,14,22,31,32]],
+  ["2026-02-25",[11,17,18,22,35,44]],
+  ["2026-02-22",[23,24,26,43,46,49]],
+  ["2026-02-18",[2,7,22,32,33,42]],
+  ["2026-02-15",[5,9,22,24,40,41]],
+  ["2026-02-11",[5,11,15,23,34,44]],
+  ["2026-02-08",[5,15,23,24,28,41]],
+  ["2026-02-04",[7,18,25,27,38,43]],
+  ["2026-02-01",[2,36,41,43,45,48]],
+  ["2026-01-28",[3,19,29,33,34,38]],
+  ["2026-01-25",[4,8,19,28,35,43]],
+  ["2026-01-21",[1,15,21,27,31,45]],
+  ["2026-01-18",[1,9,11,28,31,37]],
+  ["2026-01-14",[7,12,18,20,33,42]],
+  ["2026-01-11",[5,17,28,35,38,40]],
+  ["2026-01-07",[2,5,9,26,34,47]],
+  ["2026-01-04",[21,23,26,39,48,49]],
+  ["2025-12-31",[28,35,37,38,44,47]],
+  ["2025-12-28",[6,11,13,16,22,31]],
+  ["2025-12-24",[8,13,16,24,31,33]],
+  ["2025-12-21",[10,14,23,25,27,36]],
+  ["2025-12-17",[10,12,13,14,25,39]],
+  ["2025-12-14",[14,19,27,35,37,50]],
+  ["2025-12-10",[7,21,36,38,47,48]],
+  ["2025-12-07",[11,28,32,43,45,46]],
+  ["2025-12-03",[12,25,28,29,33,43]],
+  ["2025-11-30",[1,32,34,37,38,50]],
+  ["2025-11-26",[7,11,14,23,37,39]],
+  ["2025-11-23",[3,7,10,12,45,49]],
+  ["2025-11-19",[2,21,28,33,40,44]],
+  ["2025-11-16",[4,10,15,41,44,46]],
+  ["2025-11-12",[2,4,6,17,22,31]],
+  ["2025-11-09",[17,18,21,29,32,43]],
+  ["2025-11-05",[14,28,29,34,38,44]],
+  ["2025-11-02",[3,14,20,25,32,35]],
+  ["2025-10-29",[8,13,14,27,33,44]],
+  ["2025-10-26",[2,12,15,17,32,46]],
+  ["2025-10-22",[4,6,7,11,18,45]],
+  ["2025-10-19",[3,5,15,23,32,47]],
+  ["2025-10-15",[12,18,31,42,43,45]],
+  ["2025-10-12",[10,21,24,38,42,47]],
+  ["2025-10-08",[8,23,25,29,39,40]],
+  ["2025-10-05",[2,6,14,23,31,45]],
+  ["2025-10-01",[10,13,14,36,37,41]],
+  ["2025-09-28",[9,17,24,31,35,44]],
+  ["2025-09-24",[21,24,31,39,43,46]],
+  ["2025-09-21",[2,20,28,32,44,46]],
+  ["2025-09-17",[14,19,24,34,39,44]],
+  ["2025-09-14",[2,6,12,33,35,38]],
+  ["2025-09-10",[1,6,16,33,38,45]],
+  ["2025-09-07",[7,15,17,23,29,33]],
+  ["2025-09-03",[14,15,18,21,23,48]],
+  ["2025-08-31",[4,12,30,32,35,38]],
+  ["2025-08-27",[13,19,30,36,40,46]],
+  ["2025-08-24",[8,12,16,17,22,37]],
+  ["2025-08-20",[6,9,28,29,37,49]],
+  ["2025-08-17",[7,11,26,27,34,39]],
+  ["2025-08-13",[7,20,32,33,36,43]],
+  ["2025-08-10",[19,24,25,29,46,47]],
+  ["2025-08-06",[6,21,23,33,36,38]],
+  ["2025-08-03",[2,14,23,41,45,46]],
+  ["2025-07-30",[1,3,9,25,28,43]],
+  ["2025-07-27",[4,9,21,24,34,36]],
+  ["2025-07-23",[1,2,13,22,24,43]],
+  ["2025-07-20",[5,6,19,28,42,45]],
+  ["2025-07-16",[1,7,11,22,36,37]],
+  ["2025-07-13",[9,24,32,38,43,49]],
+  ["2025-07-09",[9,16,28,31,35,42]],
+  ["2025-07-06",[3,11,14,15,20,29]],
+  ["2025-07-02",[7,10,14,28,29,32]],
+  ["2025-06-29",[22,23,24,32,37,47]],
+  ["2025-06-25",[8,14,27,30,38,48]],
+  ["2025-06-22",[2,7,25,33,45,46]],
+  ["2025-06-18",[9,24,26,28,45,50]],
+  ["2025-06-15",[24,29,34,41,42,44]],
+  ["2025-06-11",[15,19,20,22,38,39]],
+  ["2025-06-08",[5,8,12,18,25,34]],
+  ["2025-06-04",[1,5,21,30,36,50]],
+  ["2025-06-01",[2,14,16,19,22,43]],
+  ["2025-05-28",[2,4,9,15,16,50]],
+  ["2025-05-25",[1,4,8,9,21,31]],
+  ["2025-05-21",[7,11,24,34,36,45]],
+  ["2025-05-18",[9,11,13,15,33,42]],
+  ["2025-05-14",[4,7,9,12,13,38]],
+  ["2025-05-11",[3,21,43,45,46,49]],
+  ["2025-05-07",[2,33,35,38,48,50]],
+  ["2025-05-04",[9,10,15,19,35,37]],
+  ["2025-04-30",[2,6,11,16,33,36]],
+  ["2025-04-23",[9,16,20,22,33,35]]
+];
+
+const FREQ={}, AUS={}, CICLO={};
+(function(){
+  for(let n=1;n<=53;n++) FREQ[n]=0;
+  HIST.forEach(([,nums])=>nums.forEach(n=>FREQ[n]=(FREQ[n]||0)+1));
+  for(let n=1;n<=53;n++){
+    let f=false;
+    for(let i=0;i<HIST.length;i++) if(HIST[i][1].includes(n)){AUS[n]=i;f=true;break;}
+    if(!f) AUS[n]=999;
+  }
+  for(let n=1;n<=53;n++){
+    const ap=HIST.map(([,nums],i)=>nums.includes(n)?i:null).filter(x=>x!==null);
+    if(ap.length>=2){const g=ap.slice(1).map((v,i)=>v-ap[i]);CICLO[n]=+(g.reduce((a,b)=>a+b,0)/g.length).toFixed(1);}
+    else CICLO[n]=ap.length===1?50:105;
+  }
+})();
+
+function score(n, penalizar=new Set()){
+  if(penalizar.has(n)) return -999;
+  const f=FREQ[n]||0, r=(AUS[n]||0)/Math.max(CICLO[n]||1,1);
+  return f*0.4+r*9+(f/24)*5;
+}
+
+const ranked=[...Array(53)].map((_,i)=>i+1).sort((a,b)=>score(b)-score(a));
+
+function triConsec(arr){
+  const s=[...arr].sort((a,b)=>a-b);
+  for(let i=0;i<s.length-2;i++) if(s[i+1]===s[i]+1&&s[i+2]===s[i]+2) return true;
+  return false;
+}
+
+function corregir(arr){
+  let s=[...arr];
+  const sorted=[...s].sort((a,b)=>a-b);
+  for(let i=0;i<sorted.length-2;i++){
+    if(sorted[i+1]===sorted[i]+1&&sorted[i+2]===sorted[i]+2){
+      const prob=sorted[i+1];
+      for(const c of ranked){if(!s.includes(c)){const p=s.map(x=>x===prob?c:x);if(!triConsec(p))return p;}}
+    }
+  }
+  return arr;
+}
+
+function ballColor(n, caos=null){
+  if(caos&&caos.dir){
+    return caos.dir==='up'?{bg:'#E1F5EE',c:'#085041',brd:'1.5px solid #1D9E75'}:{bg:'#FAECE7',c:'#712B13',brd:'1.5px solid #D85A30'};
+  }
+  const r=(AUS[n]||0)/Math.max(CICLO[n]||1,1);
+  if(r>=2.5) return{bg:'#FAECE7',c:'#712B13',brd:'1.5px solid #D85A30'};
+  if(r>=1.5) return{bg:'#FAEEDA',c:'#633806',brd:'1.5px solid #BA7517'};
+  if((FREQ[n]||0)>=16) return{bg:'#E6F1FB',c:'#0C447C',brd:'1.5px solid #378ADD'};
+  return{bg:'#EAF3DE',c:'#27500A',brd:'1.5px solid #639922'};
+}
+
+let baseNums=[], caosMap={}, selIdx=null, panDir='up', panDelta=2;
+let seriesGuardadas=JSON.parse(localStorage.getItem('tp_series')||'[]');
+const ultimasGeneradas=[];
+
+function generar(tipo){
+  let base;
+  const penalizar=new Set(ultimasGeneradas.flat());
+
+  if(tipo==='base'){
+    base=ranked.filter(n=>!penalizar.has(n)).slice(0,6);
+  } else if(tipo==='var1'){
+    const excl=new Set(penalizar);
+    excl.add(30);
+    base=ranked.filter(n=>!excl.has(n)).slice(0,6);
+  } else if(tipo==='var2'){
+    const r1=[...Array(53)].map((_,i)=>i+1).filter(n=>n<=13).filter(n=>!penalizar.has(n)).sort((a,b)=>score(b)-score(a));
+    const r2=[...Array(53)].map((_,i)=>i+1).filter(n=>14<=n&&n<=26).filter(n=>!penalizar.has(n)).sort((a,b)=>score(b)-score(a));
+    const r3=[...Array(53)].map((_,i)=>i+1).filter(n=>n>=40).filter(n=>!penalizar.has(n)).sort((a,b)=>score(b)-score(a));
+    base=[r1[0],r2[0],r2[1],r3[0],r3[1],r3[2]].filter(x=>x);
+  } else if(tipo==='var3'){
+    const alt=ranked.filter(n=>!penalizar.has(n)).slice(6,15);
+    base=ranked.slice(0,4).filter(n=>!penalizar.has(n)).concat(alt.slice(0,2));
+  }
+
+  base=base.slice(0,6);
+  let att=0;
+  while(triConsec(base)&&att++<20) base=corregir(base);
+
+  baseNums=[...base];
+  caosMap={};
+  selIdx=null;
+  ultimasGeneradas.push([...base]);
+  if(ultimasGeneradas.length>3) ultimasGeneradas.shift();
+
+  document.getElementById('caos-panel').classList.remove('open');
+  document.getElementById('serie-final-card').style.display='none';
+  renderBase();
+}
+
+function renderBase(){
+  const row=document.getElementById('serie-base-balls');
+  row.innerHTML='';
+  const final=computeFinal();
+  const caosCnt=Object.values(caosMap).filter(c=>c&&c.dir).length;
+  document.getElementById('m-caos').textContent=caosCnt+'/2';
+
+  baseNums.forEach((n,i)=>{
+    const fN=final[i], co=caosMap[i];
+    const bc=ballColor(fN,co&&co.dir?co:null);
+    const isSel=selIdx===i;
+    const r=((AUS[n]||0)/Math.max(CICLO[n]||1,1)).toFixed(1);
+    const el=document.createElement('div');
+    el.style.cssText='text-align:center';
+    el.innerHTML=`<div class="ball" style="background:${bc.bg};color:${bc.c};border:${isSel?'2.5px solid #534AB7':bc.brd};outline:${isSel?'4px solid #EEEDFE':'none'};margin-bottom:4px">${fN}${co&&co.dir?`<div style="position:absolute;top:-5px;right:-5px;width:18px;height:18px;border-radius:50%;background:${co.dir==='up'?'#1D9E75':'#D85A30'};color:#fff;font-size:9px;display:flex;align-items:center;justify-content:center;font-weight:700">${co.dir==='up'?'▲':'▼'}</div>`:''}</div><div style="font-size:9px;font-weight:600;color:${co&&co.dir?(co.dir==='up'?'#085041':'#712B13'):'var(--text3)'}">${co&&co.dir?(co.dir==='up'?'+'+co.delta:'-'+co.delta):r+'x'}</div>`;
+    el.onclick=()=>abrirCaos(i);
+    row.appendChild(el);
+  });
+
+  const ok=!triConsec([...final].sort((a,b)=>a-b));
+  const avgP=(baseNums.reduce((a,n)=>a+(AUS[n]||0)/Math.max(CICLO[n]||1,1),0)/6).toFixed(2);
+  document.getElementById('badge-pres').textContent='Presión: '+avgP+'x';
+  document.getElementById('m-pres').textContent=avgP+'x';
+  document.getElementById('m-guardadas').textContent=seriesGuardadas.length;
+  document.getElementById('serie-base-card').style.display='block';
+  if(caosCnt>0) renderFinal();
+  else document.getElementById('serie-final-card').style.display='none';
+}
+
+function computeFinal(){
+  return baseNums.map((n,i)=>{
+    const c=caosMap[i];
+    if(c&&c.dir){
+      const d=c.dir==='up'?c.delta:-c.delta,nv=n+d;
+      const otros=baseNums.filter((_,j)=>j!==i).map((x,j)=>{const c2=caosMap[j];return c2&&c2.dir?x+(c2.dir==='up'?c2.delta:-c2.delta):x;});
+      return(nv>=1&&nv<=53&&!otros.includes(nv))?nv:n;
+    }
+    return n;
+  });
+}
+
+function abrirCaos(idx){
+  selIdx=idx;
+  const n=baseNums[idx], co=caosMap[idx]||{};
+  panDir=co.dir||'up'; panDelta=co.delta||2;
+  document.getElementById('caos-n').textContent=n;
+  document.getElementById('btn-quitar-caos').style.display=(co&&co.dir)?'':'none';
+  setCaosDir(panDir); setCaosDelta(panDelta);
+  document.getElementById('caos-panel').classList.add('open');
+  renderBase();
+}
+
+function cerrarCaos(){document.getElementById('caos-panel').classList.remove('open');selIdx=null;renderBase();}
+
+function setCaosDir(d){
+  panDir=d;
+  ['none','up','down'].forEach(x=>{const b=document.getElementById('dir-'+x);b.className='dir-btn'+(x==='up'&&d===x?' up':x==='down'&&d===x?' down':'');});
+  document.getElementById('dir-lbl').textContent=d==='none'?'Sin caos':d==='up'?'▲ Subir':'▼ Bajar';
+  updateCaosPreview();
+}
+
+function setCaosDelta(d){panDelta=d;[1,2].forEach(x=>{document.getElementById('d'+x).className='delta-btn'+(x===d?' sel':'');});updateCaosPreview();}
+
+function updateCaosPreview(){
+  if(selIdx===null) return;
+  const n=baseNums[selIdx], el=document.getElementById('caos-preview');
+  if(panDir==='none'){el.innerHTML=`<span style="color:var(--text2)">N°${n} sin cambio</span>`;return;}
+  const d=panDir==='up'?panDelta:-panDelta, nv=n+d;
+  const otros=baseNums.filter((_,j)=>j!==selIdx).map((x,j)=>{const c2=caosMap[j];return c2&&c2.dir?x+(c2.dir==='up'?c2.delta:-c2.delta):x;});
+  const conflict=nv<1||nv>53||otros.includes(nv)||triConsec([...otros,nv]);
+  if(conflict){
+    el.innerHTML=`<span style="color:#A32D2D">N°${nv} — ${nv<1||nv>53?'fuera':'error'}</span>`;
+  } else {
+    el.innerHTML=`N°${n} <span style="color:${d>0?'#085041':'#712B13'};font-weight:600;font-size:16px">${d>0?'+'+d:d}</span> = <strong style="color:${d>0?'#085041':'#712B13'};font-size:16px">${nv}</strong>`;
+  }
+}
+
+function aplicarCaos(){
+  if(selIdx===null)return;
+  const caosCnt=Object.values(caosMap).filter(c=>c&&c.dir).length;
+  if(!caosMap[selIdx]?.dir && caosCnt>=2){alert('Max 2 bolillas con caos');return;}
+  if(panDir==='none'){quitarCaos();return;}
+  const n=baseNums[selIdx], d=panDir==='up'?panDelta:-panDelta, nv=n+d;
+  const otros=baseNums.filter((_,j)=>j!==selIdx).map((x,j)=>{const c2=caosMap[j];return c2&&c2.dir?x+(c2.dir==='up'?c2.delta:-c2.delta):x;});
+  if(nv<1||nv>53||otros.includes(nv)||triConsec([...otros,nv])){alert('No válido');return;}
+  caosMap[selIdx]={dir:panDir,delta:panDelta};
+  document.getElementById('btn-quitar-caos').style.display='';
+  cerrarCaos();
+}
+
+function quitarCaos(){if(selIdx!==null)delete caosMap[selIdx];cerrarCaos();}
+function toggleCaos(){document.getElementById('caos-panel').classList.toggle('open');}
+function resetCaos(){caosMap={};selIdx=null;document.getElementById('caos-panel').classList.remove('open');renderBase();}
+
+function renderFinal(){
+  const final=computeFinal().sort((a,b)=>a-b);
+  document.getElementById('serie-final-card').style.display='block';
+  const fb=document.getElementById('serie-final-balls');
+  fb.innerHTML='';
+  final.forEach(n=>{
+    const idxB=baseNums.indexOf(n);
+    const co=idxB>=0?caosMap[idxB]:null;
+    const bc=ballColor(n,co&&co.dir?co:null);
+    const el=document.createElement('div');
+    el.style.textAlign='center';
+    el.innerHTML=`<div style="width:50px;height:50px;border-radius:50%;background:${bc.bg};color:${bc.c};border:${bc.brd};display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:600;margin-bottom:3px">${n}</div><div style="font-size:9px;color:${co&&co.dir?(co.dir==='up'?'#085041':'#712B13'):'var(--text3)'}; font-weight:600">${co&&co.dir?(co.dir==='up'?'+'+co.delta:'-'+co.delta):'stat'}</div>`;
+    fb.appendChild(el);
+  });
+
+  const desps=Object.entries(caosMap).filter(([,c])=>c&&c.dir);
+  let info='<div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-bottom:8px">';
+  desps.forEach(([i,c])=>{const orig=baseNums[+i], nv=orig+(c.dir==='up'?c.delta:-c.delta);info+=`<span class="badge" style="background:${c.dir==='up'?'#E1F5EE':'#FAECE7'};color:${c.dir==='up'?'#085041':'#712B13'}">N°${orig}→N°${nv}</span>`;});
+  info+='</div>';
+  document.getElementById('serie-final-info').innerHTML=info;
+}
+
+function guardarSerie(){
+  const final=computeFinal().sort((a,b)=>a-b);
+  const desps=Object.entries(caosMap).filter(([,c])=>c&&c.dir);
+  seriesGuardadas.push({nums:final,caos:desps.length>0,fecha:new Date().toLocaleDateString('es-PE'),id:Date.now()});
+  localStorage.setItem('tp_series',JSON.stringify(seriesGuardadas));
+  renderGuardadas();
+  const btn=event.target;
+  btn.textContent='✓ Guardada'; btn.style.background='#1D9E75';
+  setTimeout(()=>{btn.textContent=btn.textContent.includes('Guardar')?'Guardar sin caos':'✓ Guardar esta serie';btn.style.background='';},2000);
+}
+
+function renderGuardadas(){
+  const c=document.getElementById('series-guardadas');
+  if(!seriesGuardadas.length){c.innerHTML='<div style="font-size:13px;color:var(--text2);padding:1rem 0">Sin series guardadas</div>';return;}
+  c.innerHTML=seriesGuardadas.map((s,i)=>`<div style="display:flex;align-items:center;gap:8px;background:var(--bg2);padding:8px 10px;border-radius:8px"><div style="flex:1"><div style="display:flex;gap:4px;flex-wrap:wrap">${s.nums.map(n=>`<div class="ball-xs" style="background:#E6F1FB;color:#0C447C">${n}</div>`).join('')}</div><div style="font-size:10px;color:var(--text2);margin-top:3px">${s.fecha} ${s.caos?'· con caos':''}</div></div><button class="btn" style="padding:4px 10px;font-size:11px;color:var(--text2)" onclick="seriesGuardadas.splice(${i},1);localStorage.setItem('tp_series',JSON.stringify(seriesGuardadas));renderGuardadas()">×</button></div>`).join('');
+  document.getElementById('m-guardadas').textContent=seriesGuardadas.length;
+}
+
+document.getElementById('hist-view').innerHTML=HIST.slice(0,10).map(([d,nums])=>`<div class="row"><span style="font-size:11px;color:var(--text2);width:90px;flex-shrink:0">${d}</span><div style="display:flex;gap:4px;flex-wrap:wrap;flex:1">${nums.map(n=>`<div class="ball-xs" style="background:#E6F1FB;color:#0C447C">${n}</div>`).join('')}</div></div>`).join('');
+
+renderBase();
+renderGuardadas();
+</script>
+</body>
+</html>
