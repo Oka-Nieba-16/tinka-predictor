@@ -1,0 +1,1289 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tinka — Modelo Estadístico 2025/2026</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Syne:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+  :root {
+    --bg: #0f0e0c;
+    --bg2: #181612;
+    --bg3: #201e1a;
+    --border: rgba(255,255,255,0.07);
+    --border2: rgba(255,255,255,0.12);
+    --text: #f0ece4;
+    --text2: #9c9488;
+    --text3: #5c574f;
+    --hot: #f5a623;
+    --hotbg: rgba(245,166,35,0.12);
+    --hotborder: rgba(245,166,35,0.35);
+    --cold: #4e9de8;
+    --coldbg: rgba(78,157,232,0.12);
+    --coldborder: rgba(78,157,232,0.35);
+    --green: #6dba4a;
+    --greenbg: rgba(109,186,74,0.12);
+    --red: #e85c4e;
+    --redbg: rgba(232,92,78,0.12);
+    --accent: #f5a623;
+    --radius: 10px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Syne', sans-serif;
+    min-height: 100vh;
+    font-size: 14px;
+    overflow-x: hidden;
+  }
+
+  /* ── HEADER ── */
+  header {
+    border-bottom: 1px solid var(--border);
+    padding: 20px 28px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: var(--bg);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    backdrop-filter: blur(8px);
+  }
+  .logo { display: flex; align-items: center; gap: 12px; }
+  .logo-icon {
+    width: 36px; height: 36px; border-radius: 50%;
+    background: linear-gradient(135deg, var(--hot), #e8602a);
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 700; font-size: 16px; color: #fff;
+    box-shadow: 0 0 20px rgba(245,166,35,0.3);
+  }
+  .logo-text { font-size: 18px; font-weight: 700; letter-spacing: -0.02em; }
+  .logo-sub { font-size: 11px; color: var(--text3); font-family: 'DM Mono', monospace; margin-top: 1px; }
+  .header-badge {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px; color: var(--hot);
+    background: var(--hotbg); border: 1px solid var(--hotborder);
+    padding: 4px 10px; border-radius: 20px;
+  }
+
+  /* ── NAV TABS ── */
+  .nav {
+    display: flex; gap: 2px;
+    padding: 12px 28px;
+    border-bottom: 1px solid var(--border);
+    background: var(--bg);
+    overflow-x: auto;
+  }
+  .nav::-webkit-scrollbar { display: none; }
+  .ntab {
+    background: none; border: none;
+    padding: 7px 16px; border-radius: 8px;
+    font-family: 'Syne', sans-serif;
+    font-size: 13px; font-weight: 500;
+    color: var(--text3); cursor: pointer;
+    transition: all 0.15s; white-space: nowrap;
+    display: flex; align-items: center; gap: 7px;
+  }
+  .ntab .ico { font-size: 15px; }
+  .ntab:hover { background: var(--bg3); color: var(--text2); }
+  .ntab.on { background: var(--hotbg); color: var(--hot); border: 1px solid var(--hotborder); }
+
+  /* ── MAIN ── */
+  main { padding: 24px 28px; max-width: 1200px; margin: 0 auto; }
+
+  .tsec { display: none; }
+  .tsec.on { display: block; }
+
+  /* ── CARDS ── */
+  .card {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px;
+  }
+  .card-title {
+    font-size: 11px; font-weight: 600;
+    text-transform: uppercase; letter-spacing: 0.08em;
+    color: var(--text3); margin-bottom: 12px;
+  }
+  .g2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .g3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; }
+  .g4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+
+  /* ── BALLS ── */
+  .ball {
+    display: inline-flex; align-items: center; justify-content: center;
+    border-radius: 50%; font-weight: 600; flex-shrink: 0;
+    font-family: 'DM Mono', monospace; transition: transform 0.1s;
+  }
+  .ball:hover { transform: scale(1.1); }
+  .ball-lg { width: 48px; height: 48px; font-size: 17px; }
+  .ball-md { width: 36px; height: 36px; font-size: 13px; }
+  .ball-sm { width: 28px; height: 28px; font-size: 11px; }
+  .ball-xs { width: 22px; height: 22px; font-size: 9px; }
+  .bh { background: var(--hotbg); color: var(--hot); border: 1.5px solid var(--hotborder); }
+  .bc { background: var(--coldbg); color: var(--cold); border: 1.5px solid var(--coldborder); }
+  .bn { background: var(--bg3); color: var(--text2); border: 1px solid var(--border); }
+  .bq { background: transparent; color: var(--text3); border: 1px dashed var(--border2); }
+
+  /* ── TAGS ── */
+  .tag {
+    font-size: 10px; font-weight: 600; letter-spacing: 0.04em;
+    padding: 3px 8px; border-radius: 20px;
+    font-family: 'DM Mono', monospace;
+  }
+  .tag-hot { background: var(--hotbg); color: var(--hot); border: 1px solid var(--hotborder); }
+  .tag-cold { background: var(--coldbg); color: var(--cold); border: 1px solid var(--coldborder); }
+  .tag-green { background: var(--greenbg); color: var(--green); border: 1px solid rgba(109,186,74,0.3); }
+  .tag-red { background: var(--redbg); color: var(--red); border: 1px solid rgba(232,92,78,0.3); }
+  .tag-dim { background: var(--bg3); color: var(--text3); border: 1px solid var(--border); }
+
+  /* ── ROWS ── */
+  .row { display: flex; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--border); }
+  .row:last-child { border-bottom: none; }
+
+  /* ── STAT METRICS ── */
+  .metric-val { font-size: 26px; font-weight: 700; font-family: 'DM Mono', monospace; line-height: 1; }
+  .metric-lbl { font-size: 11px; color: var(--text3); margin-top: 4px; }
+  .metric-sub { font-size: 12px; color: var(--text2); margin-top: 6px; }
+
+  /* ── BAR INLINE ── */
+  .bar-wrap { flex: 1; background: var(--bg3); border-radius: 4px; height: 5px; overflow: hidden; min-width: 40px; }
+  .bar-fill { height: 100%; border-radius: 4px; }
+
+  /* ── HISTORY GRID ── */
+  .h-row {
+    display: flex; align-items: center; gap: 8px;
+    padding: 8px 12px; background: var(--bg2);
+    border: 1px solid var(--border); border-radius: 8px; margin-bottom: 6px;
+    transition: border-color 0.15s;
+  }
+  .h-row:hover { border-color: var(--border2); }
+  .h-date { font-family: 'DM Mono', monospace; font-size: 11px; color: var(--text3); min-width: 58px; }
+  .h-balls { display: flex; gap: 5px; flex: 1; flex-wrap: wrap; }
+
+  /* ── STRATEGY BUTTONS ── */
+  .strat-grid { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 14px; }
+  .sbtn {
+    background: var(--bg2); border: 1px solid var(--border);
+    border-radius: 8px; padding: 7px 13px;
+    font-family: 'Syne', sans-serif; font-size: 12px; font-weight: 500;
+    color: var(--text2); cursor: pointer; transition: all 0.15s;
+  }
+  .sbtn:hover { border-color: var(--border2); color: var(--text); }
+  .sbtn.on { border-color: var(--hotborder); background: var(--hotbg); color: var(--hot); }
+
+  /* ── GENERATED COMBO ── */
+  .gen-area {
+    background: linear-gradient(135deg, var(--bg2) 0%, rgba(245,166,35,0.05) 100%);
+    border: 1px solid var(--hotborder);
+    border-radius: var(--radius);
+    padding: 20px;
+    margin: 16px 0;
+  }
+  .gen-balls { display: flex; gap: 10px; flex-wrap: wrap; margin: 12px 0; }
+  .gen-btn {
+    background: linear-gradient(135deg, var(--hot), #e8602a);
+    border: none; border-radius: 8px;
+    padding: 10px 24px; font-family: 'Syne', sans-serif;
+    font-size: 13px; font-weight: 600; color: #fff;
+    cursor: pointer; transition: all 0.15s;
+    box-shadow: 0 4px 20px rgba(245,166,35,0.25);
+  }
+  .gen-btn:hover { transform: translateY(-1px); box-shadow: 0 6px 24px rgba(245,166,35,0.35); }
+  .gen-btn:active { transform: translateY(0); }
+
+  /* ── MC STATUS ── */
+  #mc-status {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px; color: var(--text3);
+    text-align: center; margin-top: 8px;
+  }
+  .mc-progress {
+    height: 3px; background: var(--bg3); border-radius: 2px;
+    overflow: hidden; margin: 8px 0;
+  }
+  .mc-bar {
+    height: 100%; width: 0%;
+    background: linear-gradient(90deg, var(--hot), #e8602a);
+    border-radius: 2px; transition: width 0.3s;
+  }
+
+  /* ── CHARTS ── */
+  .chart-wrap { position: relative; width: 100%; }
+  canvas { display: block; }
+
+  /* ── DIVIDER ── */
+  .divider { height: 1px; background: var(--border); margin: 20px 0; }
+
+  /* ── SECTION HEADER ── */
+  .sec-head { margin-bottom: 16px; }
+  .sec-head h2 { font-size: 16px; font-weight: 600; }
+  .sec-head p { font-size: 12px; color: var(--text3); margin-top: 4px; }
+
+  /* ── INTERVAL RATIO BAR ── */
+  .ratio-track { flex: 1; background: var(--bg3); border-radius: 4px; height: 6px; overflow: hidden; position: relative; min-width: 80px; }
+  .ratio-fill { height: 100%; border-radius: 4px; position: absolute; left: 0; }
+  .ratio-mark { position: absolute; width: 2px; height: 100%; background: var(--border2); }
+
+  /* ── RESPONSIVE ── */
+  @media (max-width: 700px) {
+    main { padding: 16px; }
+    header { padding: 14px 16px; }
+    .nav { padding: 8px 16px; }
+    .g2, .g3, .g4 { grid-template-columns: 1fr; }
+  }
+
+  /* ── SCROLLBAR ── */
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--bg3); border-radius: 3px; }
+
+  /* ── ANIM ── */
+  @keyframes fadeIn { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:translateY(0); } }
+  .tsec.on { animation: fadeIn 0.2s ease; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.5} }
+  .pulsing { animation: pulse 1.2s infinite; }
+  @keyframes chaos-swap { 0%{transform:scale(1) rotate(0deg);opacity:1} 30%{transform:scale(0) rotate(-180deg);opacity:0} 60%{transform:scale(0) rotate(180deg);opacity:0} 100%{transform:scale(1) rotate(0deg);opacity:1} }
+  @keyframes chaos-shake { 0%,100%{transform:translateX(0)} 20%{transform:translateX(-4px) rotate(-2deg)} 40%{transform:translateX(4px) rotate(2deg)} 60%{transform:translateX(-3px)} 80%{transform:translateX(3px)} }
+  @keyframes glow-pulse { 0%,100%{box-shadow:0 0 0 0 rgba(232,92,78,0.4)} 50%{box-shadow:0 0 0 8px rgba(232,92,78,0)} }
+
+  /* ── CHAOS PANEL ── */
+  .chaos-panel {
+    background: linear-gradient(135deg, rgba(232,92,78,0.08) 0%, rgba(245,166,35,0.05) 100%);
+    border: 1px solid rgba(232,92,78,0.3);
+    border-radius: var(--radius);
+    padding: 16px;
+    margin-top: 14px;
+    transition: all 0.3s;
+  }
+  .chaos-title {
+    font-size: 12px; font-weight: 700; letter-spacing: 0.1em;
+    text-transform: uppercase; color: var(--red);
+    display: flex; align-items: center; gap: 8px; margin-bottom: 12px;
+  }
+  .chaos-icon { font-size: 18px; animation: chaos-shake 2s infinite; display: inline-block; }
+  .ball-selectable { cursor: pointer; transition: all 0.15s; }
+  .ball-selectable:hover { transform: scale(1.15) translateY(-2px); box-shadow: 0 4px 16px rgba(255,255,255,0.1); }
+  .ball-selected {
+    outline: 2px solid var(--red) !important;
+    outline-offset: 3px;
+    box-shadow: 0 0 16px rgba(232,92,78,0.5) !important;
+    animation: glow-pulse 1.5s infinite;
+    transform: scale(1.12) translateY(-2px);
+  }
+  .ball-swapping { animation: chaos-swap 0.5s ease forwards; }
+  .cbtn {
+    display: flex; flex-direction: column; align-items: flex-start;
+    background: var(--bg2); border: 1px solid var(--border);
+    border-radius: 8px; padding: 9px 13px;
+    font-family: 'Syne', sans-serif; cursor: pointer;
+    transition: all 0.15s; text-align: left;
+  }
+  .cbtn:hover { border-color: rgba(232,92,78,0.4); background: var(--redbg); }
+  .cbtn.on { border-color: rgba(232,92,78,0.6); background: var(--redbg); }
+  .cbtn-name { font-size: 12px; font-weight: 600; color: var(--text); }
+  .cbtn-desc { font-size: 10px; color: var(--text3); margin-top: 2px; }
+  .chaos-apply {
+    background: linear-gradient(135deg, var(--red), #c0392b);
+    border: none; border-radius: 8px;
+    padding: 10px 22px; font-family: 'Syne', sans-serif;
+    font-size: 13px; font-weight: 700; color: #fff;
+    cursor: pointer; transition: all 0.15s;
+    box-shadow: 0 4px 16px rgba(232,92,78,0.3);
+    letter-spacing: 0.02em;
+  }
+  .chaos-apply:hover { transform: translateY(-1px); box-shadow: 0 6px 20px rgba(232,92,78,0.4); }
+  .chaos-apply:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+  .chaos-log {
+    font-family: 'DM Mono', monospace; font-size: 11px;
+    color: var(--text3); padding: 8px 12px;
+    background: var(--bg3); border-radius: 6px;
+    border-left: 2px solid var(--red); margin-top: 10px;
+    min-height: 36px; line-height: 1.6;
+  }
+  .chaos-hint {
+    font-size: 11px; color: var(--text3);
+    font-family: 'DM Mono', monospace;
+    padding: 6px 10px; background: var(--bg3);
+    border-radius: 6px; text-align: center;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <div class="logo-icon">T</div>
+    <div>
+      <div class="logo-text">Tinka Modelo</div>
+      <div class="logo-sub">Estadísticas · Intervalos · Monte Carlo</div>
+    </div>
+  </div>
+  <div class="header-badge" id="last-update">Datos al 03 may 2026</div>
+</header>
+
+<div class="nav">
+  <button class="ntab on" onclick="sw(this,'hist')"><span class="ico">📅</span> Historial</button>
+  <button class="ntab" onclick="sw(this,'freq')"><span class="ico">📊</span> Frecuencias</button>
+  <button class="ntab" onclick="sw(this,'intv')"><span class="ico">⏱</span> Intervalos</button>
+  <button class="ntab" onclick="sw(this,'mc')"><span class="ico">🎲</span> Monte Carlo</button>
+  <button class="ntab" onclick="sw(this,'gen')"><span class="ico">✨</span> Generador</button>
+</div>
+
+<main>
+
+<!-- ═══════════════════════════════════════════════
+     HISTORIAL
+════════════════════════════════════════════════ -->
+<section class="tsec on" id="t-hist">
+  <div class="sec-head">
+    <h2>Historial de sorteos</h2>
+    <p>Últimos 20 sorteos documentados — números extraídos del dataset de frecuencias y pares/tríos confirmados</p>
+  </div>
+
+  <!-- KPIs rápidos -->
+  <div class="g4" style="margin-bottom:20px;">
+    <div class="card">
+      <div class="card-title">Sorteos registrados</div>
+      <div class="metric-val" style="color:var(--hot);">20</div>
+      <div class="metric-lbl">feb — may 2026</div>
+    </div>
+    <div class="card">
+      <div class="card-title">Número más activo</div>
+      <div style="display:flex;align-items:center;gap:8px;margin-top:4px;">
+        <span class="ball ball-md bh">14</span>
+        <div>
+          <div class="metric-val" style="font-size:20px;">24<span style="font-size:12px;font-weight:400;color:var(--text3);">×</span></div>
+          <div class="metric-lbl">hace 22 días</div>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">Número más frío</div>
+      <div style="display:flex;align-items:center;gap:8px;margin-top:4px;">
+        <span class="ball ball-md bc">9</span>
+        <div>
+          <div class="metric-val" style="font-size:20px;">1<span style="font-size:12px;font-weight:400;color:var(--text3);">×</span></div>
+          <div class="metric-lbl">hace 89 días</div>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">Más atrasado</div>
+      <div style="display:flex;align-items:center;gap:8px;margin-top:4px;">
+        <span class="ball ball-md bc">30</span>
+        <div>
+          <div class="metric-val" style="font-size:20px;color:var(--cold);">246<span style="font-size:12px;font-weight:400;color:var(--text3);">d</span></div>
+          <div class="metric-lbl">sin aparecer</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="hist-grid"></div>
+
+  <div style="margin-top:14px;display:flex;gap:14px;flex-wrap:wrap;font-size:11px;color:var(--text3);font-family:'DM Mono',monospace;">
+    <span style="display:flex;align-items:center;gap:5px;"><span class="ball ball-xs bh">•</span> Caliente (≥16×)</span>
+    <span style="display:flex;align-items:center;gap:5px;"><span class="ball ball-xs bc">•</span> Frío (≤5×)</span>
+    <span style="display:flex;align-items:center;gap:5px;"><span class="ball ball-xs bn">•</span> Confirmado</span>
+    <span style="display:flex;align-items:center;gap:5px;"><span class="ball ball-xs bq">?</span> Sin dato exacto</span>
+  </div>
+  <div style="margin-top:8px;font-size:11px;color:var(--text3);">Números reconstruidos desde pares frecuentes, tríos y fechas de última aparición confirmadas por el dataset.</div>
+</section>
+
+<!-- ═══════════════════════════════════════════════
+     FRECUENCIAS
+════════════════════════════════════════════════ -->
+<section class="tsec" id="t-freq">
+  <div class="sec-head">
+    <h2>Tabla de frecuencias</h2>
+    <p>Apariciones de cada número en el histórico analizado (~104 sorteos/año)</p>
+  </div>
+
+  <div class="g2" style="margin-bottom:20px;">
+    <div class="card">
+      <div class="card-title">Números calientes — Top 6</div>
+      <div id="hot-list"></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Números fríos — Bottom 7</div>
+      <div id="cold-list"></div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-bottom:20px;">
+    <div class="card-title">Frecuencia completa — todos los números (1–45)</div>
+    <div class="chart-wrap" style="height:280px;"><canvas id="freq-chart"></canvas></div>
+    <div style="display:flex;gap:16px;margin-top:10px;font-size:11px;color:var(--text3);flex-wrap:wrap;">
+      <span style="display:flex;align-items:center;gap:5px;"><span style="width:10px;height:10px;border-radius:2px;background:var(--hot);display:inline-block;"></span>Caliente ≥16</span>
+      <span style="display:flex;align-items:center;gap:5px;"><span style="width:10px;height:10px;border-radius:2px;background:#6b6560;display:inline-block;"></span>Medio 6–15</span>
+      <span style="display:flex;align-items:center;gap:5px;"><span style="width:10px;height:10px;border-radius:2px;background:var(--cold);display:inline-block;"></span>Frío ≤5</span>
+      <span style="display:flex;align-items:center;gap:5px;color:var(--red);">— media esperada ~13.9</span>
+    </div>
+  </div>
+
+  <div class="g2">
+    <div class="card">
+      <div class="card-title">Parejas más frecuentes</div>
+      <div id="pairs-list"></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Tríos más frecuentes</div>
+      <div id="trios-list"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════
+     INTERVALOS
+════════════════════════════════════════════════ -->
+<section class="tsec" id="t-intv">
+  <div class="sec-head">
+    <h2>Análisis de intervalos</h2>
+    <p>Estimación de cuánto falta para que un número "debería" reaparecer según su cadencia histórica</p>
+  </div>
+
+  <div class="g2" style="margin-bottom:20px;">
+    <div class="card">
+      <div class="card-title">Modelo de intervalo esperado</div>
+      <div style="font-size:12px;color:var(--text2);line-height:1.9;">
+        <span style="color:var(--hot);font-family:'DM Mono',monospace;">Intervalo promedio</span> = ~104 sorteos ÷ Frecuencia<br>
+        <span style="color:var(--hot);font-family:'DM Mono',monospace;">Intervalo actual</span> = Días desde última ÷ 3.35 días/sorteo<br>
+        <span style="color:var(--hot);font-family:'DM Mono',monospace;">Ratio</span> = Actual ÷ Promedio<br>
+        <div class="divider" style="margin:10px 0;"></div>
+        <div style="display:flex;flex-direction:column;gap:4px;">
+          <span style="display:flex;align-items:center;gap:6px;"><span class="tag tag-red">&gt;2.0×</span> muy atrasado — estadísticamente sobrepasado</span>
+          <span style="display:flex;align-items:center;gap:6px;"><span class="tag tag-hot">1.5–2×</span> atrasado — por encima del intervalo</span>
+          <span style="display:flex;align-items:center;gap:6px;"><span class="tag tag-dim">0.5–1.5×</span> normal — dentro del rango esperado</span>
+          <span style="display:flex;align-items:center;gap:6px;"><span class="tag tag-cold">&lt;0.5×</span> reciente — salió hace poco</span>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">Top 8 números más atrasados</div>
+      <div id="overdue-list"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Intervalo promedio vs. intervalo actual (todos los números con datos)</div>
+    <div style="display:flex;gap:14px;margin-bottom:10px;font-size:11px;color:var(--text3);flex-wrap:wrap;">
+      <span style="display:flex;align-items:center;gap:5px;"><span style="width:10px;height:10px;border-radius:2px;background:#3a7cc4;display:inline-block;"></span>Intervalo promedio (sorteos)</span>
+      <span style="display:flex;align-items:center;gap:5px;"><span style="width:10px;height:10px;border-radius:2px;background:var(--hot);display:inline-block;"></span>Intervalo actual</span>
+    </div>
+    <div class="chart-wrap" style="height:340px;"><canvas id="intv-chart"></canvas></div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════
+     MONTE CARLO
+════════════════════════════════════════════════ -->
+<section class="tsec" id="t-mc">
+  <div class="sec-head">
+    <h2>Simulación Monte Carlo</h2>
+    <p>10,000 sorteos simulados con ponderación por frecuencia histórica y recencia de cada número</p>
+  </div>
+
+  <div class="g2" style="margin-bottom:20px;">
+    <div class="card">
+      <div class="card-title">Metodología</div>
+      <div style="font-size:12px;color:var(--text2);line-height:1.85;">
+        <strong style="color:var(--text);font-weight:600;">Fase 1 — Calibración de pesos</strong><br>
+        Peso base = frecuencia histórica del número<br>
+        Ajuste por recencia usando el ratio intervalar:<br>
+        · ratio &gt;2.0× → peso ×1.40<br>
+        · ratio &gt;1.5× → peso ×1.20<br>
+        · ratio &lt;0.5× → peso ×0.75<br><br>
+        <strong style="color:var(--text);font-weight:600;">Fase 2 — Simulación</strong><br>
+        10,000 iteraciones de muestreo ponderado sin reemplazo (6 de 45)<br><br>
+        <strong style="color:var(--text);font-weight:600;">Fase 3 — Resultado</strong><br>
+        Probabilidad = apariciones / 10,000
+        <div style="margin-top:8px;padding:8px;background:var(--redbg);border:1px solid rgba(232,92,78,0.2);border-radius:6px;font-size:10px;color:var(--text3);">
+          ⚠ La lotería es un evento aleatorio. Este modelo es exploratorio — no garantiza resultados.
+        </div>
+      </div>
+    </div>
+    <div class="card" id="mc-result-card">
+      <div class="card-title">Combinación recomendada por MC</div>
+      <div id="mc-combo-balls" style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0;min-height:50px;"></div>
+      <div class="mc-progress"><div class="mc-bar" id="mc-prog"></div></div>
+      <div id="mc-status" class="pulsing">Haz clic en "Ejecutar simulación" para iniciar</div>
+      <div id="mc-stats" style="font-size:11px;color:var(--text3);margin-top:8px;display:none;"></div>
+      <button id="mc-run-btn" onclick="runMC()" style="margin-top:12px;background:var(--hotbg);border:1px solid var(--hotborder);color:var(--hot);border-radius:8px;padding:8px 18px;font-family:'Syne',sans-serif;font-size:12px;font-weight:600;cursor:pointer;">
+        ▶ Ejecutar 10,000 simulaciones
+      </button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Probabilidad estimada por número — Top 15</div>
+    <div style="display:flex;gap:14px;margin-bottom:10px;font-size:11px;color:var(--text3);flex-wrap:wrap;">
+      <span style="display:flex;align-items:center;gap:5px;"><span style="width:10px;height:10px;border-radius:2px;background:var(--hot);display:inline-block;"></span>Top 6 (recomendados)</span>
+      <span style="display:flex;align-items:center;gap:5px;"><span style="width:10px;height:10px;border-radius:2px;background:var(--green);display:inline-block;"></span>Pos 7–11</span>
+      <span style="display:flex;align-items:center;gap:5px;"><span style="width:10px;height:10px;border-radius:2px;background:#3a7cc4;display:inline-block;"></span>Pos 12–15</span>
+    </div>
+    <div id="mc-chart-wrap" class="chart-wrap" style="height:420px;"><canvas id="mc-chart"></canvas></div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════
+     GENERADOR
+════════════════════════════════════════════════ -->
+<section class="tsec" id="t-gen">
+  <div class="sec-head">
+    <h2>Generador inteligente</h2>
+    <p>Combinaciones ponderadas por estadística histórica, intervalos y modelo Monte Carlo</p>
+  </div>
+
+  <div class="strat-grid">
+    <button class="sbtn on" id="sg-mc" onclick="setGen('mc',this)">🎲 Modelo MC</button>
+    <button class="sbtn" id="sg-hot" onclick="setGen('hot',this)">🔥 Solo calientes</button>
+    <button class="sbtn" id="sg-bal" onclick="setGen('bal',this)">⚖ Equilibrado</button>
+    <button class="sbtn" id="sg-duo" onclick="setGen('duo',this)">🔗 Pareja 14+23</button>
+    <button class="sbtn" id="sg-trio" onclick="setGen('trio',this)">🔺 Trío 14+23+25</button>
+    <button class="sbtn" id="sg-od" onclick="setGen('od',this)">⏳ Atrasados</button>
+    <button class="sbtn" id="sg-cons" onclick="setGen('cons',this)">⬆ Consecutivos</button>
+  </div>
+
+  <div id="gen-desc" style="font-size:12px;color:var(--text2);margin-bottom:14px;padding:10px 14px;background:var(--bg2);border:1px solid var(--border);border-radius:8px;">
+    Pesos derivados del modelo Monte Carlo: frecuencia histórica × factor de recencia.
+  </div>
+
+  <div class="gen-area">
+    <div class="card-title">Combinación generada — haz clic en un número para seleccionarlo</div>
+    <div id="gen-balls" class="gen-balls"></div>
+    <div id="gen-score" style="font-size:11px;color:var(--text3);margin-bottom:14px;font-family:'DM Mono',monospace;"></div>
+    <button class="gen-btn" onclick="doGen()">↻ Nueva combinación</button>
+  </div>
+
+  <!-- ── FACTOR CAOS ── -->
+  <div class="chaos-panel">
+    <div class="chaos-title">
+      <span class="chaos-icon">⚡</span>
+      Factor Caos — Movilizar un número
+    </div>
+
+    <div id="chaos-hint" class="chaos-hint" style="margin-bottom:12px;">
+      👆 Selecciona primero un número de la combinación de arriba para activar el caos
+    </div>
+
+    <div id="chaos-controls" style="display:none;">
+      <div style="font-size:11px;color:var(--text3);margin-bottom:10px;font-family:'DM Mono',monospace;">
+        Número seleccionado: <span id="chaos-selected-label" style="color:var(--red);font-weight:600;"></span>
+        &nbsp;·&nbsp; Modo de sustitución:
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px;" id="chaos-modes">
+        <button class="cbtn on" data-mode="pure" onclick="setChaosMode(this,'pure')">
+          <span class="cbtn-name">🎲 Caos puro</span>
+          <span class="cbtn-desc">Número aleatorio del pool</span>
+        </button>
+        <button class="cbtn" data-mode="cold" onclick="setChaosMode(this,'cold')">
+          <span class="cbtn-name">❄️ Caos frío</span>
+          <span class="cbtn-desc">El número más frío disponible</span>
+        </button>
+        <button class="cbtn" data-mode="overdue" onclick="setChaosMode(this,'overdue')">
+          <span class="cbtn-name">⏳ Caos atrasado</span>
+          <span class="cbtn-desc">El más rezagado por intervalo</span>
+        </button>
+        <button class="cbtn" data-mode="mirror" onclick="setChaosMode(this,'mirror')">
+          <span class="cbtn-name">🔄 Caos espejo</span>
+          <span class="cbtn-desc">Número simétrico (46 − n)</span>
+        </button>
+        <button class="cbtn" data-mode="neighbor" onclick="setChaosMode(this,'neighbor')">
+          <span class="cbtn-name">↔️ Caos vecino</span>
+          <span class="cbtn-desc">Número adyacente (±1 a ±3)</span>
+        </button>
+        <button class="cbtn" data-mode="hot" onclick="setChaosMode(this,'hot')">
+          <span class="cbtn-name">🔥 Caos caliente</span>
+          <span class="cbtn-desc">El más frecuente disponible</span>
+        </button>
+      </div>
+      <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
+        <button class="chaos-apply" id="chaos-apply-btn" onclick="applyChaos()">⚡ Aplicar Caos</button>
+        <button onclick="resetChaos()" style="background:none;border:1px solid var(--border);border-radius:8px;padding:9px 16px;font-family:'Syne',sans-serif;font-size:12px;color:var(--text3);cursor:pointer;">✕ Cancelar</button>
+      </div>
+      <div id="chaos-log" class="chaos-log" style="display:none;"></div>
+    </div>
+  </div>
+
+  <div class="g2">
+    <div class="card">
+      <div class="card-title">Top 5 parejas históricas</div>
+      <div id="gen-pairs"></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Top 3 tríos históricos</div>
+      <div id="gen-trios"></div>
+    </div>
+  </div>
+
+  <div style="margin-top:14px;" class="card">
+    <div class="card-title">Parejas consecutivas más habituales</div>
+    <div id="consec-list"></div>
+  </div>
+</section>
+
+</main>
+
+<script>
+/* ══════════════════════════════════════════════════
+   DATOS
+══════════════════════════════════════════════════ */
+const TOTAL_DRAWS = 104; // estimado anual
+const DAYS_PER_DRAW = 67 / 20; // ~3.35 días/sorteo
+
+// Frecuencias históricas de todos los números
+const FR = {
+  1:8,2:7,3:10,4:9,5:11,6:10,7:18,8:9,9:1,10:12,
+  11:11,12:10,13:9,14:24,15:11,16:7,17:6,18:14,19:12,20:9,
+  21:8,22:9,23:18,24:19,25:12,26:6,27:8,28:19,29:8,30:4,
+  31:10,32:9,33:10,34:7,35:8,36:7,37:9,38:18,39:8,40:6,
+  41:6,42:7,43:4,44:9,45:7
+};
+
+// Días desde última aparición (del dataset)
+const LAST_DAYS = {
+  14:22,24:19,28:15,7:36,23:5,38:22,17:71,9:89,30:246,
+  26:36,40:12,51:1,52:12,53:36,5:82,15:82,25:33,10:29,
+  12:29,3:8,11:8,19:8,20:8,22:12,31:15,32:15,4:50,8:50,
+  33:75,2:75,6:36,37:8,18:5,16:71,27:30,34:41,1:55,
+  29:52,36:50,41:60,42:30,44:15,45:25,35:30
+};
+
+const HOT_NUMS = [14,24,28,7,23,38];
+const COLD_NUMS = [9,30,26,40,17,43,53];
+
+// Historial de sorteos (últimos 20, con números confirmados del dataset)
+const DRAWS = [
+  {d:'25 feb 2026', k:[]},
+  {d:'01 mar 2026', k:[5,9,22,31]},
+  {d:'04 mar 2026', k:[]},
+  {d:'08 mar 2026', k:[]},
+  {d:'11 mar 2026', k:[]},
+  {d:'15 mar 2026', k:[4,8,19]},
+  {d:'18 mar 2026', k:[]},
+  {d:'22 mar 2026', k:[]},
+  {d:'25 mar 2026', k:[]},
+  {d:'29 mar 2026', k:[7,26,53]},
+  {d:'01 abr 2026', k:[14,23,25]},
+  {d:'05 abr 2026', k:[10,12,14]},
+  {d:'08 abr 2026', k:[]},
+  {d:'12 abr 2026', k:[14,38]},
+  {d:'15 abr 2026', k:[24]},
+  {d:'19 abr 2026', k:[28,31,32]},
+  {d:'22 abr 2026', k:[22,23,40,52]},
+  {d:'26 abr 2026', k:[3,11,18,19,20]},
+  {d:'29 abr 2026', k:[23]},
+  {d:'03 may 2026', k:[51]}
+];
+
+// Parejas y tríos
+const PAIRS = [
+  [14,23,7,33],
+  [7,11,5,159],
+  [10,14,5,29],
+  [9,24,5,78],
+  [14,25,5,33],
+  [2,33,5,75],
+  [9,28,5,106],
+  [15,23,5,82],
+  [9,31,5,64],
+  [7,33,5,75]
+];
+const TRIOS = [
+  [14,23,25,3,33],
+  [5,15,23,3,82],
+  [6,33,38,3,232],
+  [4,8,19,2,50],
+  [3,11,20,2,8]
+];
+const CONSEC = [
+  [45,46,4,148],[28,29,4,152],[31,32,3,15],
+  [13,14,3,138],[23,24,3,71],[22,23,2,12],
+  [37,38,2,124],[19,20,2,8]
+];
+
+/* ══════════════════════════════════════════════════
+   UTILIDADES
+══════════════════════════════════════════════════ */
+function ballClass(n) {
+  return HOT_NUMS.includes(n)?'bh':COLD_NUMS.includes(n)?'bc':'bn';
+}
+function makeBall(n, sz='ball-sm') {
+  const el = document.createElement('span');
+  el.className = `ball ${sz} ${ballClass(n)}`;
+  el.textContent = n;
+  return el;
+}
+function calcWeights(nums) {
+  return nums.map(n => {
+    const f = FR[n] || 8;
+    const avg = TOTAL_DRAWS / f;
+    const days = LAST_DAYS[n];
+    let fac = 1.0;
+    if (days !== undefined) {
+      const gap = days / DAYS_PER_DRAW;
+      const rat = gap / avg;
+      if (rat > 2.0) fac = 1.4;
+      else if (rat > 1.5) fac = 1.2;
+      else if (rat < 0.5) fac = 0.75;
+    }
+    return f * fac;
+  });
+}
+function wSample(pool, weights, n) {
+  const p = [...pool], w = [...weights], res = [];
+  for (let i = 0; i < n && p.length > 0; i++) {
+    const tot = w.reduce((a,b) => a+b, 0);
+    let r = Math.random() * tot, idx = 0;
+    while (r > w[idx] && idx < w.length - 1) { r -= w[idx]; idx++; }
+    res.push(p[idx]); p.splice(idx,1); w.splice(idx,1);
+  }
+  return res;
+}
+
+/* ══════════════════════════════════════════════════
+   NAVEGACIÓN
+══════════════════════════════════════════════════ */
+function sw(btn, id) {
+  document.querySelectorAll('.tsec').forEach(e => e.classList.remove('on'));
+  document.querySelectorAll('.ntab').forEach(e => e.classList.remove('on'));
+  document.getElementById('t-'+id).classList.add('on');
+  btn.classList.add('on');
+  if (id === 'freq') buildFreq();
+  if (id === 'intv') buildIntv();
+}
+
+/* ══════════════════════════════════════════════════
+   HISTORIAL
+══════════════════════════════════════════════════ */
+(function buildHist() {
+  const g = document.getElementById('hist-grid');
+  DRAWS.forEach(d => {
+    const row = document.createElement('div');
+    row.className = 'h-row';
+    const dt = document.createElement('span');
+    dt.className = 'h-date';
+    dt.textContent = d.d;
+    row.appendChild(dt);
+    const balls = document.createElement('div');
+    balls.className = 'h-balls';
+    [...d.k].sort((a,b)=>a-b).forEach(n => balls.appendChild(makeBall(n, 'ball-sm')));
+    const unkn = 6 - d.k.length;
+    for (let i = 0; i < unkn; i++) {
+      const b = document.createElement('span');
+      b.className = 'ball ball-sm bq';
+      b.textContent = '?';
+      balls.appendChild(b);
+    }
+    row.appendChild(balls);
+    const tag = document.createElement('span');
+    if (d.k.length > 0) {
+      tag.className = 'tag tag-green';
+      tag.textContent = d.k.length + '/6 conf.';
+    } else {
+      tag.className = 'tag tag-dim';
+      tag.textContent = 'sin datos';
+    }
+    row.appendChild(tag);
+    g.appendChild(row);
+  });
+})();
+
+/* ══════════════════════════════════════════════════
+   FRECUENCIAS
+══════════════════════════════════════════════════ */
+let freqBuilt = false;
+function buildFreq() {
+  if (freqBuilt) return; freqBuilt = true;
+  const nums = Array.from({length:45},(_,i)=>i+1);
+  const sorted = [...nums].sort((a,b)=>(FR[b]||8)-(FR[a]||8));
+
+  // Hot list
+  const hl = document.getElementById('hot-list');
+  sorted.slice(0,6).forEach(n => {
+    const f = FR[n]||8, pct = Math.round(f/24*100);
+    const el = document.createElement('div'); el.className='row';
+    el.innerHTML=``;
+    el.appendChild(makeBall(n,'ball-sm'));
+    const inf = document.createElement('div');
+    inf.style='flex:1;display:flex;align-items:center;gap:8px;';
+    inf.innerHTML=`<div style="min-width:22px;font-family:'DM Mono',monospace;font-size:13px;font-weight:500;">${f}</div>
+      <div class="bar-wrap"><div class="bar-fill" style="width:${pct}%;background:var(--hot);"></div></div>
+      <div style="font-size:10px;color:var(--text3);min-width:60px;text-align:right;">${LAST_DAYS[n]!==undefined?'hace '+LAST_DAYS[n]+'d':'—'}</div>`;
+    el.appendChild(inf);
+    hl.appendChild(el);
+  });
+
+  // Cold list
+  const cl = document.getElementById('cold-list');
+  sorted.slice(-7).reverse().forEach(n => {
+    const f = FR[n]||8, pct = Math.round(f/24*100);
+    const el = document.createElement('div'); el.className='row';
+    el.appendChild(makeBall(n,'ball-sm'));
+    const inf = document.createElement('div');
+    inf.style='flex:1;display:flex;align-items:center;gap:8px;';
+    inf.innerHTML=`<div style="min-width:22px;font-family:'DM Mono',monospace;font-size:13px;font-weight:500;">${f}</div>
+      <div class="bar-wrap"><div class="bar-fill" style="width:${pct}%;background:var(--cold);"></div></div>
+      <div style="font-size:10px;color:var(--text3);min-width:60px;text-align:right;">${LAST_DAYS[n]!==undefined?'hace '+LAST_DAYS[n]+'d':'—'}</div>`;
+    el.appendChild(inf);
+    cl.appendChild(el);
+  });
+
+  // Pairs
+  const pl = document.getElementById('pairs-list');
+  PAIRS.slice(0,5).forEach(p => {
+    const [a,b,f,days]=p;
+    const el=document.createElement('div');el.className='row';
+    el.appendChild(makeBall(a,'ball-sm'));el.appendChild(makeBall(b,'ball-sm'));
+    el.innerHTML+=`<span style="flex:1;font-size:12px;color:var(--text2);">juntos <strong style="color:var(--text);font-weight:600;">${f}×</strong></span>
+      <span style="font-size:10px;color:var(--text3);">hace ${days}d</span>`;
+    pl.appendChild(el);
+  });
+
+  // Trios
+  const tl = document.getElementById('trios-list');
+  TRIOS.forEach(t => {
+    const [a,b,c,f,days]=t;
+    const el=document.createElement('div');el.className='row';
+    el.appendChild(makeBall(a,'ball-xs'));el.appendChild(makeBall(b,'ball-xs'));el.appendChild(makeBall(c,'ball-xs'));
+    el.innerHTML+=`<span style="flex:1;font-size:12px;color:var(--text2);">juntos <strong style="color:var(--text);font-weight:600;">${f}×</strong></span>
+      <span style="font-size:10px;color:var(--text3);">hace ${days}d</span>`;
+    tl.appendChild(el);
+  });
+
+  // Frequency Chart
+  const fdata = nums.map(n=>FR[n]||8);
+  const fcolors = fdata.map(f => f>=16?'rgba(245,166,35,0.85)':f<=5?'rgba(78,157,232,0.85)':'rgba(107,101,96,0.7)');
+  new Chart(document.getElementById('freq-chart'), {
+    type:'bar',
+    data:{
+      labels: nums.map(String),
+      datasets:[{data:fdata,backgroundColor:fcolors,borderWidth:0,borderRadius:3}]
+    },
+    options:{
+      responsive:true,maintainAspectRatio:false,
+      plugins:{
+        legend:{display:false},
+        tooltip:{callbacks:{label:ctx=>`#${ctx.label}: ${ctx.raw} apariciones`}}
+      },
+      scales:{
+        x:{ticks:{color:'#5c574f',font:{size:9,family:"'DM Mono',monospace"},autoSkip:false,maxRotation:0},grid:{color:'rgba(255,255,255,0.04)'}},
+        y:{beginAtZero:true,ticks:{color:'#5c574f',font:{size:10}},grid:{color:'rgba(255,255,255,0.04)'},title:{display:false}}
+      }
+    },
+    plugins:[{
+      id:'mean',
+      afterDraw(chart){
+        const {ctx,chartArea:{left,right},scales:{y}}=chart;
+        const ypos=y.getPixelForValue(13.9);
+        ctx.save();ctx.strokeStyle='rgba(232,92,78,0.6)';ctx.lineWidth=1;
+        ctx.setLineDash([4,4]);ctx.beginPath();ctx.moveTo(left,ypos);ctx.lineTo(right,ypos);ctx.stroke();ctx.restore();
+      }
+    }]
+  });
+}
+
+/* ══════════════════════════════════════════════════
+   INTERVALOS
+══════════════════════════════════════════════════ */
+let intvBuilt = false;
+function buildIntv() {
+  if (intvBuilt) return; intvBuilt = true;
+  const nums = Object.keys(LAST_DAYS).map(Number).filter(n=>n>=1&&n<=45).sort((a,b)=>a-b);
+  const avgI = nums.map(n => parseFloat((TOTAL_DRAWS/(FR[n]||8)).toFixed(1)));
+  const curI = nums.map(n => parseFloat((LAST_DAYS[n]/DAYS_PER_DRAW).toFixed(1)));
+  const ratios = nums.map((n,i) => curI[i]/avgI[i]);
+
+  // Overdue list
+  const od = nums.map((n,i)=>({n,avg:avgI[i],cur:curI[i],rat:ratios[i],days:LAST_DAYS[n]}))
+    .sort((a,b)=>b.rat-a.rat);
+  const odl = document.getElementById('overdue-list');
+  od.slice(0,8).forEach(o => {
+    const el=document.createElement('div');el.className='row';
+    el.appendChild(makeBall(o.n,'ball-sm'));
+    const isVery=o.rat>2, isOver=o.rat>1.5;
+    const tagClass=isVery?'tag-red':isOver?'tag-hot':'tag-dim';
+    const lbl=isVery?'muy atrasado':isOver?'atrasado':'normal';
+    el.innerHTML+=`<div style="flex:1;">
+      <div style="font-size:12px;font-weight:500;">#${o.n} — ratio <span style="font-family:'DM Mono',monospace;color:var(--hot);">${o.rat.toFixed(2)}×</span></div>
+      <div style="font-size:10px;color:var(--text3);">prom ${o.avg.toFixed(1)} · actual ${o.cur.toFixed(1)} sorteos · ${o.days}d</div>
+    </div>
+    <span class="tag ${tagClass}">${lbl}</span>`;
+    odl.appendChild(el);
+  });
+
+  // Interval chart
+  new Chart(document.getElementById('intv-chart'), {
+    type:'bar',
+    data:{
+      labels: nums.map(n=>'#'+n),
+      datasets:[
+        {label:'Intervalo promedio',data:avgI,backgroundColor:'rgba(58,124,196,0.7)',borderWidth:0,borderRadius:3},
+        {label:'Intervalo actual',data:curI,backgroundColor:'rgba(245,166,35,0.75)',borderWidth:0,borderRadius:3}
+      ]
+    },
+    options:{
+      responsive:true,maintainAspectRatio:false,
+      plugins:{
+        legend:{display:false},
+        tooltip:{callbacks:{label:ctx=>`${ctx.dataset.label}: ${ctx.raw} sorteos`}}
+      },
+      scales:{
+        x:{ticks:{color:'#5c574f',font:{size:9,family:"'DM Mono',monospace"}},grid:{color:'rgba(255,255,255,0.04)'}},
+        y:{beginAtZero:true,ticks:{color:'#5c574f',font:{size:10}},grid:{color:'rgba(255,255,255,0.04)'},
+           title:{display:true,text:'Sorteos estimados',color:'#5c574f',font:{size:11}}}
+      }
+    }
+  });
+}
+
+/* ══════════════════════════════════════════════════
+   MONTE CARLO
+══════════════════════════════════════════════════ */
+let mcChart = null, mcDone = false, mcCounts = {};
+
+function runMC() {
+  if (mcDone) return;
+  const btn = document.getElementById('mc-run-btn');
+  btn.disabled = true; btn.textContent = '⏳ Simulando...';
+  const status = document.getElementById('mc-status');
+  const prog = document.getElementById('mc-prog');
+  status.textContent = 'Inicializando simulación...';
+  status.classList.add('pulsing');
+
+  const N = 10000;
+  const nums = Array.from({length:45},(_,i)=>i+1);
+  nums.forEach(n => mcCounts[n] = 0);
+  const W = calcWeights(nums);
+
+  // Simulate in chunks to allow UI updates
+  let done = 0;
+  const chunk = 500;
+  function step() {
+    const end = Math.min(done + chunk, N);
+    for (let i = done; i < end; i++) {
+      wSample(nums, W, 6).forEach(n => mcCounts[n]++);
+    }
+    done = end;
+    const pct = Math.round(done/N*100);
+    prog.style.width = pct + '%';
+    status.textContent = `Simulando... ${pct}% (${done.toLocaleString()} / ${N.toLocaleString()})`;
+    if (done < N) { setTimeout(step, 0); return; }
+    finishMC(N, nums);
+  }
+  setTimeout(step, 0);
+}
+
+function finishMC(N, nums) {
+  mcDone = true;
+  const res = nums.map(n=>({n,p:mcCounts[n]/N*100})).sort((a,b)=>b.p-a.p);
+  const top15 = res.slice(0,15);
+  const combo = res.slice(0,6).map(r=>r.n).sort((a,b)=>a-b);
+
+  // Combo balls
+  const cb = document.getElementById('mc-combo-balls');
+  cb.innerHTML='';
+  combo.forEach(n=>{
+    const b=makeBall(n,'ball-md');
+    b.classList.remove('ball-sm');
+    b.style.width='44px';b.style.height='44px';b.style.fontSize='16px';
+    cb.appendChild(b);
+  });
+
+  document.getElementById('mc-status').textContent = '✓ 10,000 simulaciones completadas';
+  document.getElementById('mc-status').classList.remove('pulsing');
+  const statsEl = document.getElementById('mc-stats');
+  statsEl.style.display='block';
+  statsEl.textContent = `Prob. líder: ${top15[0].p.toFixed(2)}% (#${top15[0].n}) · Suma top 6: ${combo.reduce((s,n)=>s+mcCounts[n]/N*100,0).toFixed(1)}%`;
+  document.getElementById('mc-prog').style.width='100%';
+  document.getElementById('mc-run-btn').style.display='none';
+
+  // Chart
+  const colors = top15.map((_,i)=>i<6?'rgba(245,166,35,0.85)':i<11?'rgba(109,186,74,0.75)':'rgba(58,124,196,0.65)');
+  if (mcChart) mcChart.destroy();
+  mcChart = new Chart(document.getElementById('mc-chart'),{
+    type:'bar',
+    data:{
+      labels:top15.map(r=>'#'+r.n),
+      datasets:[{data:top15.map(r=>parseFloat(r.p.toFixed(2))),backgroundColor:colors,borderWidth:0,borderRadius:4}]
+    },
+    options:{
+      indexAxis:'y',responsive:true,maintainAspectRatio:false,
+      plugins:{
+        legend:{display:false},
+        tooltip:{callbacks:{label:ctx=>' '+ctx.raw+'% de 10,000 sorteos'}}
+      },
+      scales:{
+        x:{title:{display:true,text:'Probabilidad (%)',color:'#5c574f',font:{size:11}},
+           ticks:{color:'#5c574f',font:{size:10}},grid:{color:'rgba(255,255,255,0.04)'}},
+        y:{ticks:{color:'#9c9488',font:{size:12,family:"'DM Mono',monospace"}},grid:{display:false}}
+      }
+    }
+  });
+}
+
+/* ══════════════════════════════════════════════════
+   GENERADOR
+══════════════════════════════════════════════════ */
+const GEN_DESCS = {
+  mc: 'Pesos derivados del modelo Monte Carlo: frecuencia histórica × factor de recencia por intervalo.',
+  hot: 'Prioriza fuertemente los 6 números con mayor frecuencia histórica (14, 24, 28, 23, 7, 38).',
+  bal: 'Mezcla estadística: 2 calientes + 1 frío estadístico + 3 de rango medio.',
+  duo: 'Fija la pareja más frecuente (14, 23) que aparecen juntos 7 veces. Completa 4 con pesos MC.',
+  trio: 'Fija el trío más reciente (14, 23, 25) y completa 3 con muestreo ponderado.',
+  od: 'Incluye los 2 números más atrasados según ratio intervalar. Completa con pesos medios.',
+  cons: 'Incluye una pareja consecutiva de alta frecuencia (45-46 ó 28-29) y completa con estadística.'
+};
+let gStrat = 'mc';
+
+function setGen(s, btn) {
+  gStrat = s;
+  document.querySelectorAll('.sbtn').forEach(e=>e.classList.remove('on'));
+  btn.classList.add('on');
+  document.getElementById('gen-desc').textContent = GEN_DESCS[s];
+  doGen();
+}
+
+/* ── current combo state for chaos ── */
+let currentCombo = [];
+let chaosSelected = null;
+let chaosMode = 'pure';
+
+function doGen() {
+  resetChaos();
+  const nums = Array.from({length:45},(_,i)=>i+1);
+  const W = calcWeights(nums);
+  let picked = [];
+
+  switch(gStrat) {
+    case 'mc':
+      picked = wSample(nums, W, 6); break;
+    case 'hot':
+      picked = wSample(nums, nums.map(n=>Math.pow(FR[n]||8,3)), 6); break;
+    case 'bal': {
+      const h2 = wSample([...HOT_NUMS], HOT_NUMS.map(n=>FR[n]), 2);
+      const c1 = wSample([...COLD_NUMS], COLD_NUMS.map(()=>1), 1);
+      const rest = nums.filter(n=>!h2.includes(n)&&!c1.includes(n));
+      picked = [...h2,...c1,...wSample(rest,calcWeights(rest),3)]; break;
+    }
+    case 'duo': {
+      const fix=[14,23];
+      const rest=nums.filter(n=>!fix.includes(n));
+      picked=[...fix,...wSample(rest,calcWeights(rest),4)]; break;
+    }
+    case 'trio': {
+      const fix=[14,23,25];
+      const rest=nums.filter(n=>!fix.includes(n));
+      picked=[...fix,...wSample(rest,calcWeights(rest),3)]; break;
+    }
+    case 'od': {
+      const od=nums.map(n=>{
+        const avg=TOTAL_DRAWS/(FR[n]||8),days=LAST_DAYS[n];
+        if(!days)return{n,excess:0};
+        return{n,excess:(days/DAYS_PER_DRAW)-avg};
+      }).sort((a,b)=>b.excess-a.excess).slice(0,2).map(o=>o.n);
+      const rest=nums.filter(n=>!od.includes(n));
+      picked=[...od,...wSample(rest,calcWeights(rest),4)]; break;
+    }
+    case 'cons': {
+      const pairs=[[45,46],[28,29],[31,32],[13,14],[23,24]];
+      const ch=pairs[Math.floor(Math.random()*pairs.length)].filter(n=>n<=45);
+      const rest=nums.filter(n=>!ch.includes(n));
+      picked=[...ch,...wSample(rest,calcWeights(rest),6-ch.length)]; break;
+    }
+  }
+  picked.sort((a,b)=>a-b);
+  currentCombo = [...picked];
+  renderCombo(currentCombo);
+}
+
+function renderCombo(combo) {
+  const gb = document.getElementById('gen-balls');
+  gb.innerHTML='';
+  combo.forEach(n=>{
+    const b = makeBall(n,'ball-md');
+    b.style.width='46px'; b.style.height='46px'; b.style.fontSize='16px';
+    b.classList.add('ball-selectable');
+    b.dataset.num = n;
+    b.title = 'Clic para seleccionar y aplicar el Factor Caos';
+    b.onclick = () => selectForChaos(n, b);
+    if (n === chaosSelected) b.classList.add('ball-selected');
+    gb.appendChild(b);
+  });
+  const sum = combo.reduce((s,n)=>s+(FR[n]||8),0);
+  const idx = Math.round(sum/(6*24)*100);
+  document.getElementById('gen-score').textContent =
+    `Índice calor: ${idx}% · Σ frecuencias: ${sum} · ${combo.length} números`;
+}
+
+/* ══════════════════════════════════════════════════
+   FACTOR CAOS
+══════════════════════════════════════════════════ */
+function selectForChaos(n, ballEl) {
+  // deselect previous
+  document.querySelectorAll('#gen-balls .ball-selected').forEach(b=>b.classList.remove('ball-selected'));
+  if (chaosSelected === n) {
+    chaosSelected = null;
+    document.getElementById('chaos-hint').style.display='block';
+    document.getElementById('chaos-controls').style.display='none';
+    document.getElementById('chaos-log').style.display='none';
+    return;
+  }
+  chaosSelected = n;
+  ballEl.classList.add('ball-selected');
+  document.getElementById('chaos-hint').style.display='none';
+  document.getElementById('chaos-controls').style.display='block';
+  document.getElementById('chaos-selected-label').textContent = '#' + n;
+  document.getElementById('chaos-log').style.display='none';
+}
+
+function setChaosMode(btn, mode) {
+  document.querySelectorAll('#chaos-modes .cbtn').forEach(b=>b.classList.remove('on'));
+  btn.classList.add('on');
+  chaosMode = mode;
+}
+
+function chaosReplace(oldN, combo) {
+  const pool = Array.from({length:45},(_,i)=>i+1).filter(n => !combo.includes(n) || n===oldN).filter(n=>n!==oldN);
+  if (pool.length === 0) return { n: oldN, reason: 'No hay números disponibles en el pool' };
+
+  switch(chaosMode) {
+    case 'pure': {
+      const pick = pool[Math.floor(Math.random()*pool.length)];
+      return { n: pick, reason: `Caos puro → #${pick} seleccionado aleatoriamente del pool de ${pool.length} números` };
+    }
+    case 'cold': {
+      const sorted = [...pool].sort((a,b) => (FR[a]||8) - (FR[b]||8));
+      const pick = sorted[0];
+      return { n: pick, reason: `Caos frío → #${pick} es el número más frío disponible (${FR[pick]||8} apariciones)` };
+    }
+    case 'overdue': {
+      const scored = pool.map(n=>{
+        const avg = TOTAL_DRAWS/(FR[n]||8);
+        const days = LAST_DAYS[n] || 0;
+        const gap = days/DAYS_PER_DRAW;
+        return { n, ratio: gap/avg };
+      }).sort((a,b)=>b.ratio-a.ratio);
+      const pick = scored[0].n;
+      return { n: pick, reason: `Caos atrasado → #${pick} tiene ratio ${scored[0].ratio.toFixed(2)}× — el más rezagado del pool` };
+    }
+    case 'mirror': {
+      const mirror = 46 - oldN;
+      if (mirror >= 1 && mirror <= 45 && !combo.includes(mirror)) {
+        return { n: mirror, reason: `Caos espejo → #${oldN} → espejo 46−${oldN} = #${mirror}` };
+      }
+      // fallback: closest available
+      const sorted = [...pool].sort((a,b)=>Math.abs(a-(46-oldN))-Math.abs(b-(46-oldN)));
+      const pick = sorted[0];
+      return { n: pick, reason: `Caos espejo → espejo exacto #${46-oldN} no disponible. Aproximación más cercana: #${pick}` };
+    }
+    case 'neighbor': {
+      const offsets = [1,-1,2,-2,3,-3];
+      for (const d of offsets) {
+        const candidate = oldN + d;
+        if (candidate>=1 && candidate<=45 && pool.includes(candidate)) {
+          return { n: candidate, reason: `Caos vecino → #${oldN} + (${d>0?'+':''}${d}) = #${candidate} (adyacente libre)` };
+        }
+      }
+      const pick = pool[Math.floor(Math.random()*pool.length)];
+      return { n: pick, reason: `Caos vecino → sin adyacentes libres en ±3. Sustitución aleatoria: #${pick}` };
+    }
+    case 'hot': {
+      const sorted = [...pool].sort((a,b)=>(FR[b]||8)-(FR[a]||8));
+      const pick = sorted[0];
+      return { n: pick, reason: `Caos caliente → #${pick} es el más frecuente disponible (${FR[pick]||8} apariciones)` };
+    }
+  }
+  return { n: oldN, reason: 'Modo desconocido' };
+}
+
+function applyChaos() {
+  if (chaosSelected === null) return;
+  const { n: newN, reason } = chaosReplace(chaosSelected, currentCombo);
+  if (newN === chaosSelected) {
+    const log = document.getElementById('chaos-log');
+    log.style.display='block';
+    log.textContent = '⚠ ' + reason;
+    return;
+  }
+
+  // Animate the target ball
+  const ballEl = document.querySelector(`#gen-balls .ball-selected`);
+  if (ballEl) {
+    ballEl.classList.add('ball-swapping');
+  }
+
+  setTimeout(() => {
+    const oldN = chaosSelected;
+    const idx = currentCombo.indexOf(oldN);
+    if (idx !== -1) currentCombo[idx] = newN;
+    currentCombo.sort((a,b)=>a-b);
+    chaosSelected = null;
+
+    renderCombo(currentCombo);
+
+    // Show log
+    document.getElementById('chaos-hint').style.display='block';
+    document.getElementById('chaos-controls').style.display='none';
+    const log = document.getElementById('chaos-log');
+    log.style.display='block';
+    log.textContent = `✓ #${oldN} → #${newN} · ${reason}`;
+  }, 350);
+}
+
+function resetChaos() {
+  chaosSelected = null;
+  chaosMode = 'pure';
+  document.querySelectorAll('#chaos-modes .cbtn').forEach(b=>b.classList.remove('on'));
+  const firstBtn = document.querySelector('#chaos-modes .cbtn');
+  if (firstBtn) firstBtn.classList.add('on');
+  const hint = document.getElementById('chaos-hint');
+  const ctrl = document.getElementById('chaos-controls');
+  const log = document.getElementById('chaos-log');
+  if (hint) hint.style.display='block';
+  if (ctrl) ctrl.style.display='none';
+  if (log) log.style.display='none';
+}
+
+// Build generator static lists
+(function buildGenStatics(){
+  const gl=document.getElementById('gen-pairs');
+  PAIRS.slice(0,5).forEach(p=>{
+    const [a,b,f,days]=p;
+    const el=document.createElement('div');el.className='row';
+    el.appendChild(makeBall(a,'ball-xs'));el.appendChild(makeBall(b,'ball-xs'));
+    el.innerHTML+=`<span style="flex:1;font-size:12px;color:var(--text2);">juntos <strong style="color:var(--text)">${f}×</strong></span>
+      <span style="font-size:10px;color:var(--text3);">hace ${days}d</span>`;
+    gl.appendChild(el);
+  });
+  const tl=document.getElementById('gen-trios');
+  TRIOS.slice(0,3).forEach(t=>{
+    const [a,b,c,f,days]=t;
+    const el=document.createElement('div');el.className='row';
+    el.appendChild(makeBall(a,'ball-xs'));el.appendChild(makeBall(b,'ball-xs'));el.appendChild(makeBall(c,'ball-xs'));
+    el.innerHTML+=`<span style="flex:1;font-size:12px;color:var(--text2);">juntos <strong style="color:var(--text)">${f}×</strong></span>
+      <span style="font-size:10px;color:var(--text3);">hace ${days}d</span>`;
+    tl.appendChild(el);
+  });
+  const cl=document.getElementById('consec-list');
+  CONSEC.forEach(c=>{
+    const [a,b,f,days]=c;
+    const el=document.createElement('div');el.className='row';
+    el.appendChild(makeBall(a,'ball-xs'));el.appendChild(makeBall(b,'ball-xs'));
+    el.innerHTML+=`<span style="flex:1;font-size:12px;color:var(--text2);">consecutivos <strong style="color:var(--text)">${f}×</strong></span>
+      <span style="font-size:10px;color:var(--text3);">hace ${days}d</span>`;
+    cl.appendChild(el);
+  });
+  doGen();
+})();
+</script>
+</body>
+</html>
